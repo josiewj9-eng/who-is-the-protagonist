@@ -1,0 +1,11 @@
+# large media (over GitHub's limits) and unrelated projects in this folder
+look/
+*.m4a
+*.mp4
+TheAfterimage/
+TheAfterimage_v1/
+TheAfterimage_web/
+invisible-harmony/
+_cmp/
+.DS_Store
+.claude/settings.local.json

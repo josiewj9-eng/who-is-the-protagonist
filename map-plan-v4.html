@@ -1,0 +1,382 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Watched Town Plan v4</title>
+<style>
+  :root {
+    --paper:#f6f1ec; --ink:#3e3550; --mute:#7c7290; --line:#d9cfe0;
+    --blue:#cfdff2; --blueD:#9fb8dc; --pink:#f4d3dc; --pinkD:#dfa3b4;
+    --stone:#fbf8f2; --grass:#d4e6cc; --water:#bcd6ee; --waterD:#93b7dc; --mount:#ddd3e8;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--paper); color:var(--ink); font:14px/1.6 -apple-system, "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", sans-serif; }
+  .wrap { display:grid; grid-template-columns:minmax(0, 1fr) 380px; gap:24px; padding:24px; max-width:1500px; margin:0 auto; }
+  @media (max-width:1100px){ .wrap { grid-template-columns:1fr; padding:16px; } }
+  .map { background:#fffdfa; border:1px solid var(--line); border-radius:14px; padding:10px; position:relative; }
+  .map svg { width:100%; height:auto; display:block; }
+  h1 { font-size:22px; font-weight:600; margin:0 0 4px; letter-spacing:.02em; }
+  h2 { font-size:15px; font-weight:600; margin:22px 0 8px; padding-bottom:4px; border-bottom:1px solid var(--line); }
+  .sub { color:var(--mute); margin:0 0 6px; }
+  .side p { margin:6px 0; }
+  ol, ul { margin:6px 0; padding-left:20px; } li { margin:3px 0; }
+  .fb li b { color:#8a5a78; font-weight:600; }
+  .legend { display:grid; grid-template-columns:22px 1fr; gap:6px 8px; align-items:center; font-size:13px; }
+  .sw { width:20px; height:14px; border-radius:3px; border:1px solid rgba(60,50,80,.25); }
+  .tag { display:inline-block; min-width:20px; height:20px; padding:0 5px; border-radius:10px; background:var(--ink); color:#fff; font-size:11px; text-align:center; line-height:20px; margin-right:4px; }
+  .trap .tag { background:#c0587a; }
+  .note { font-size:12px; color:var(--mute); }
+  .sec { background:#fffdfa; border:1px solid var(--line); border-radius:10px; padding:6px; margin-top:6px; }
+  .sec svg { width:100%; height:auto; display:block; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="map">
+    <svg id="m" viewBox="0 0 900 780" role="img" aria-label="被观察的小镇平面方案图">
+      <defs>
+        <pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><line x1="0" y1="0" x2="0" y2="6" stroke="#c4b8d6" stroke-width="1"/></pattern>
+        <pattern id="saw" width="8" height="8" patternUnits="userSpaceOnUse"><path d="M0 8 L4 2 L4 8 L8 2" fill="none" stroke="#a69cb8" stroke-width="1"/></pattern>
+        <pattern id="arcade" width="8" height="8" patternUnits="userSpaceOnUse"><rect width="8" height="8" fill="#f3e6d8"/><circle cx="4" cy="4" r="1.2" fill="#d8c2ac"/></pattern>
+        <pattern id="waves" width="22" height="10" patternUnits="userSpaceOnUse"><path d="M0 6 q5.5 -4 11 0 t11 0" fill="none" stroke="#a9c7e6" stroke-width="1"/></pattern>
+        <pattern id="field" width="10" height="10" patternUnits="userSpaceOnUse"><rect width="10" height="10" fill="#efe2c8"/><circle cx="2" cy="3" r=".7" fill="#dccaa8"/><circle cx="7" cy="7" r=".7" fill="#dccaa8"/></pattern>
+        <radialGradient id="beam" cx="0" cy="0.5" r="1"><stop offset="0" stop-color="#fff2b8" stop-opacity=".55"/><stop offset="1" stop-color="#fff2b8" stop-opacity="0"/></radialGradient>
+        <marker id="arr" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M1 1 L8 5 L1 9" fill="none" stroke="#7c7290" stroke-width="1.6"/></marker>
+      </defs>
+      <g id="L0"></g><g id="L1"></g><g id="L2"></g><g id="L3"></g><g id="L4"></g><g id="L5"></g><g id="L6"></g>
+    </svg>
+  </div>
+
+  <aside class="side">
+    <h1>被观察的小镇 · 地图方案 v4</h1>
+    <p class="sub">2D 平面方案图（俯视，上北下南，海在东边）。比例 1 px = 0.36 m。整体缩到上一版的约 75%：人、车、房子都按 index 里的真实尺寸（人 1.7 m，车 3.6 × 1.6 m，房子约 7–9 m 宽、9 m 深），所以缩的是数量，不是大小。</p>
+
+    <h2>和 index 版、上一版的对比</h2>
+    <ul>
+      <li><b>中央广场</b>：index 26 m 见方 → 上一版直径 45 m → 现在<b>直径 32 m</b></li>
+      <li><b>镇子（环岛车道以内）</b>：index 约 102 × 102 m → 上一版约 165 × 155 m → 现在<b>约 133 × 126 m</b></li>
+      <li><b>普通房子</b>：上一版约 80 栋 → 现在 <b id="houses"></b> 栋（只留沿街的、有用的）</li>
+    </ul>
+
+    <h2>这一版改了什么</h2>
+    <ul>
+      <li><b>整体缩小</b>：网格还是"环岛车道 + 中间两条双向车道 + 拱廊街 + 大道"，每个街坊只放一到两排房子，不重要的普通住宅都去掉了。</li>
+      <li><b>车站和电车在环岛车道外面</b>：西边环路和河之间留了一条带子，从西往东是河堤、电车轨道、站台（30 m，有顶棚）、站房（7 × 25 m）、然后才是人行道和车道。站房门正对拱廊街，过一条带红绿灯的斑马线就是站前广场。</li>
+      <li><b>站前广场</b>：马路东边整整一块。北边是自行车棚、交番（派出所）和电话亭；中间是步行小广场和钟柱，拱廊街从这里开始；南边是公交和出租车的回车场。</li>
+      <li><b>电车</b>：只在两头上下车。出站沿河往南，在西南角接进南边大路中间的专用轨道，到港口离开马路，停在码头上的港口站，再开到海上绕一圈。</li>
+      <li><b>每条车道两边都有人行道</b>，房子、站房、店都退在人行道后面。</li>
+      <li><b>西边隧道的桥</b>移到拱廊街轴线以北，不再从车站前面穿过。</li>
+    </ul>
+
+    <h2>图例</h2>
+    <div class="legend" id="lg"></div>
+
+    <h2>逃不掉的装置</h2>
+    <ul class="trap" id="traps" style="list-style:none;padding-left:0"></ul>
+
+    <h2>地点</h2>
+    <ol id="places" style="list-style:none;padding-left:0"></ol>
+  </aside>
+</div>
+
+<script>
+/* =====================================================================
+   MAP PLAN V4 — the same town at about 75 %: houses, cars and people stay their real size (as in index.html),
+   so the town simply holds fewer of them. 1 px = 0.36 m. North is up, the sea is east.
+   ===================================================================== */
+const NS = 'http://www.w3.org/2000/svg';
+const L = [...Array(7)].map((_, i)=>document.getElementById('L' + i));
+function el(layer, tag, attrs, text){ const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text != null) e.textContent = text; (typeof layer === 'number' ? L[layer] : layer).appendChild(e); return e; }
+const P = (pts) => pts.map((p,i)=>(i ? 'L' : 'M') + p[0] + ' ' + p[1]).join(' ');
+const S = (pts) => { let d = 'M' + pts[0].join(' '); for (let i=1;i<pts.length-1;i++){ const m = [(pts[i][0]+pts[i+1][0])/2, (pts[i][1]+pts[i+1][1])/2]; d += ' Q' + pts[i].join(' ') + ' ' + m.join(' '); } return d + ' L' + pts[pts.length-1].join(' '); };
+let seed = 7; const rnd = () => (seed = seed*16807 % 2147483647) / 2147483647;
+function label(x, y, t, o={}){ el(6, 'text', { x, y, 'text-anchor':o.a || 'middle', 'font-size':o.s || 11, 'font-weight':o.w || 500, fill:o.c || '#3e3550', stroke:'#fffdfa', 'stroke-width':o.halo ?? 3.5, 'paint-order':'stroke' }, t); }
+function badge(x, y, t, trap){ el(6, 'circle', { cx:x, cy:y, r:8, fill:trap ? '#c0587a' : '#3e3550', stroke:'#fffdfa', 'stroke-width':2 }); el(6, 'text', { x, y:y+3.4, 'text-anchor':'middle', 'font-size':9.5, 'font-weight':700, fill:'#fff' }, t); }
+const tree = (x, y, r=3.5) => el(4, 'circle', { cx:x, cy:y, r, fill:'#bcd8b0', stroke:'#9cc08c', 'stroke-width':.7 });
+
+/* ---------------- the grid (plan px): a loop road, two middle roads, lanes, the arcade and the avenue ---------------- */
+const X = { w:260, aN:360, aS:350, c:445, bN:530, bS:540, e:630 };
+const Y = { n:210, r1:290, arc:385, r2:480, s:560 };
+const PZ = { x:445, y:385, r:44 };                       // the plaza: 32 m across (index.html's was 26 m)
+
+/* ---------------- land: mountains, sea, the river in two arms, the levee ---------------- */
+el(0, 'rect', { x:0, y:0, width:900, height:780, fill:'#efe7ee' });
+[[-60,-90,330,200],[230,-120,520,200],[-120,150,250,540],[-80,670,440,240],[300,700,460,200],[-150,-70,270,300]].forEach(([x,y,w,h])=>{
+  for (let k=0;k<4;k++) el(0, 'ellipse', { cx:x+w/2, cy:y+h/2, rx:w/2 - k*16, ry:h/2 - k*12, fill:['#e4dbec','#ddd2e8','#d5c9e2','#cdc0dc'][k], stroke:'#c4b8d6', 'stroke-width':.8 }); });
+el(0, 'path', { d:'M680 0 L900 0 L900 780 L680 780 Z', fill:'#c7ddf1' }); el(0, 'path', { d:'M680 0 L900 0 L900 780 L680 780 Z', fill:'url(#waves)', opacity:.7 });
+el(0, 'path', { d:'M600 0 Q650 70 680 125 L680 0 Z', fill:'#c7ddf1' }); el(0, 'path', { d:'M680 650 Q650 720 610 780 L680 780 Z', fill:'#c7ddf1' });
+el(0, 'path', { d:'M615 95 Q660 108 680 128 L680 80 Q650 72 615 95 Z', fill:'#f3e4d6' }); el(0, 'path', { d:'M615 690 Q655 680 680 645 L680 700 Q650 708 615 690 Z', fill:'#f3e4d6' });
+el(0, 'line', { x1:880, y1:0, x2:880, y2:780, stroke:'#8fa8c8', 'stroke-width':1, 'stroke-dasharray':'2 5' });
+const TRUNK = [[30,30],[90,75],[150,115],[200,148]];
+const NORTH = [[200,148],[300,160],[445,163],[590,160],[690,163],[740,163]];
+const SOUTH = [[200,148],[185,200],[178,300],[178,420],[184,520],[220,600],[340,612],[445,614],[560,612],[690,610],[740,610]];
+[[TRUNK,88],[NORTH,90],[SOUTH,92]].forEach(([p,w])=>{ el(1, 'path', { d:S(p), fill:'none', stroke:'#c9dfbd', 'stroke-width':w, 'stroke-linecap':'round', 'stroke-linejoin':'round' });
+  el(1, 'path', { d:S(p), fill:'none', stroke:'#b5d0a8', 'stroke-width':w - 2, 'stroke-dasharray':'1 9', 'stroke-linecap':'round', opacity:.8 });
+  el(1, 'path', { d:S(p), fill:'none', stroke:'#e8dfcf', 'stroke-width':w - 44, 'stroke-linecap':'round' }); });
+const ISLAND = [...NORTH.slice(0, -1), [680,163], [680,610], ...SOUTH.slice(1, -2).reverse()];
+el(1, 'path', { d:P(ISLAND) + ' Z', fill:'#f1e9e3' });
+[[TRUNK,40],[NORTH,34],[SOUTH,36]].forEach(([p,w])=>{ el(2, 'path', { d:S(p), fill:'none', stroke:'#d8ccc6', 'stroke-width':w + 8, 'stroke-linecap':'round', 'stroke-linejoin':'round' });
+  el(2, 'path', { d:S(p), fill:'none', stroke:'#b3cfea', 'stroke-width':w, 'stroke-linecap':'round', 'stroke-linejoin':'round' });
+  el(2, 'path', { d:S(p), fill:'none', stroke:'#c9def2', 'stroke-width':w*0.45, 'stroke-linecap':'round', 'stroke-linejoin':'round' }); });
+el(2, 'path', { d:'M672 144 L700 144 L700 182 L672 182 Z', fill:'#b3cfea' }); el(2, 'path', { d:'M672 592 L700 592 L700 628 L672 628 Z', fill:'#b3cfea' });
+[[260,180],[330,182],[400,182],[490,182],[560,181],[620,182],[290,594],[380,594],[520,594],[620,592]].forEach(([x,y])=>tree(x, y, 3.8));
+
+/* ---------------- streets in three tiers. Every car road: sidewalk | carriageway | sidewalk ---------------- */
+const ST = [], SW = 6;
+function street(pts, w, kind, o={}){ ST.push({ pts, w, kind, ...o }); }
+street([[X.w,Y.n],[X.e,Y.n]], 16, 'car'); street([[X.e,Y.n],[X.e,Y.s]], 16, 'car'); street([[X.e,Y.s],[X.w,Y.s]], 28, 'car', { tram:true, trackFrom:X.w - 14 }); street([[X.w,Y.s],[X.w,Y.n]], 16, 'car');
+street([[445,187],[445,196]], 16, 'car'); street([[445,580],[445,590]], 16, 'car'); street([[202,300],[X.w - 14,300]], 16, 'car');
+street([[X.w,Y.r1],[X.e,Y.r1]], 16, 'car2'); street([[X.w,Y.r2],[X.e,Y.r2]], 16, 'car2'); street([[X.aN,Y.n],[X.aN,Y.r1]], 16, 'car2'); street([[X.bS,Y.r2],[X.bS,Y.s]], 16, 'car2');
+street([[X.aN,Y.r1],[X.aN,372]], 14, 'shared'); street([[X.aS,398],[X.aS,Y.s]], 14, 'shared'); street([[X.bN,Y.n],[X.bN,372]], 14, 'shared'); street([[X.bS,398],[X.bS,Y.r2]], 14, 'shared');
+street([[445,Y.n],[445,Y.r1]], 16, 'shared'); street([[445,Y.r2],[445,Y.s]], 16, 'shared');
+street([[X.aS,385],[X.e - 14,385]], 24, 'arcade'); street([[445,Y.r1],[445,Y.r2]], 26, 'walk'); street([[X.e + 14,385],[680,385]], 24, 'walk');
+const ROAD = { car2:'#aaa4bc', car:'#a29cb6', shared:'#e6e0e4', walk:'#f6e4cc', arcade:'url(#arcade)' }, EDGE = { shared:'#d8d0d6', walk:'#e8d4b8', arcade:'#e8d4b8' };
+const isCar = (s) => s.kind === 'car' || s.kind === 'car2';
+const seg = (s) => { const [[ax,ay],[bx,by]] = s.pts; return { ax, ay, bx, by, hz:ay === by, x0:Math.min(ax,bx), x1:Math.max(ax,bx), y0:Math.min(ay,by), y1:Math.max(ay,by) }; };
+ST.filter(s=>!isCar(s)).forEach(s=>{ el(3, 'path', { d:P(s.pts), fill:'none', stroke:EDGE[s.kind], 'stroke-width':s.w + 3, 'stroke-linecap':'butt' }); el(3, 'path', { d:P(s.pts), fill:'none', stroke:ROAD[s.kind], 'stroke-width':s.w, 'stroke-linecap':'butt' }); });
+ST.filter(s=>s.kind === 'shared').forEach(s=>{ const g = seg(s); [-1,1].forEach(sd=>{ const o = sd*(s.w/2 - 1.6); el(3, 'line', { x1:g.ax + (g.hz ? 0 : o), y1:g.ay + (g.hz ? o : 0), x2:g.bx + (g.hz ? 0 : o), y2:g.by + (g.hz ? o : 0), stroke:'#a9d39f', 'stroke-width':1.8 }); }); });
+ST.filter(isCar).forEach(s=>{ const g = seg(s), h = s.w/2, e = s.w/2 + SW;
+  [-1,1].forEach(sd=>el(3, 'rect', g.hz ? { x:g.x0 - e, y:sd < 0 ? g.ay - e : g.ay + h, width:g.x1 - g.x0 + 2*e, height:SW, fill:'#efe8e2', stroke:'#ddd2ca', 'stroke-width':.5 }
+                                         : { x:sd < 0 ? g.ax - e : g.ax + h, y:g.y0 - e, width:SW, height:g.y1 - g.y0 + 2*e, fill:'#efe8e2', stroke:'#ddd2ca', 'stroke-width':.5 })); });
+ST.filter(isCar).forEach(s=>{ const g = seg(s), h = s.w/2;
+  el(3, 'rect', g.hz ? { x:g.x0 - h, y:g.ay - h, width:g.x1 - g.x0 + s.w, height:s.w, fill:ROAD[s.kind] } : { x:g.ax - h, y:g.y0 - h, width:s.w, height:g.y1 - g.y0 + s.w, fill:ROAD[s.kind] }); });
+function trackBed(a0, a1, y){ el(3, 'rect', { x:a0, y:y - 4, width:a1 - a0, height:8, fill:'#d8c6a8', stroke:'#fffdf8', 'stroke-width':1.2 });
+  for (let t = a0 + 1; t < a1; t += 2.2) el(3, 'line', { x1:t, y1:y - 2.6, x2:t, y2:y + 2.6, stroke:'#a8957c', 'stroke-width':.8 });
+  [-1.4, 1.4].forEach(o=>el(3, 'line', { x1:a0, y1:y + o, x2:a1, y2:y + o, stroke:'#5e5670', 'stroke-width':.8 })); }
+ST.filter(isCar).forEach(s=>{ const g = seg(s), L2 = g.hz ? g.x1 - g.x0 : g.y1 - g.y0; if (L2 < 40) return;
+  if (s.tram){ trackBed(s.trackFrom, g.x1 + 14, g.ay); [-1,1].forEach(sd=>el(3, 'line', { x1:g.x0, y1:g.ay + sd*9, x2:g.x1, y2:g.ay + sd*9, stroke:'#f4f0f6', 'stroke-width':.8, 'stroke-dasharray':'5 5' })); }
+  else if (s.kind === 'car2') el(3, 'path', { d:P(s.pts), fill:'none', stroke:'#f8f2d8', 'stroke-width':1.1 });
+  else el(3, 'path', { d:P(s.pts), fill:'none', stroke:'#f4f0f6', 'stroke-width':1, 'stroke-dasharray':'7 6' }); });
+// zebras: stripes parallel to the traffic, centred on the road they cross, across the whole carriageway, in line with the sidewalks
+function zebra(cx, cy, roadHz, roadW, cw=10){ const n = Math.floor((roadW - 2)/3.2);
+  for (let k=0;k<n;k++){ const t = -roadW/2 + 1.4 + k*3.2; el(3, 'rect', roadHz ? { x:cx - cw/2, y:cy + t, width:cw, height:1.6, fill:'#fbf8f6' } : { x:cx + t, y:cy - cw/2, width:1.6, height:cw, fill:'#fbf8f6' }); } }
+zebra(X.w, 385, false, 16, 14); zebra(X.e, 385, false, 16, 14); zebra(445, Y.n, true, 16, 12); zebra(445, Y.s, true, 28, 12);
+zebra(445, Y.r1, true, 16, 12); zebra(445, Y.r2, true, 16, 12); zebra(X.bN, Y.r1, true, 16, 9); zebra(X.aS, Y.r2, true, 16, 9);
+zebra(X.w + 11, Y.r1, true, 16, 6); zebra(X.w + 11, Y.r2, true, 16, 6); zebra(X.e - 11, Y.r1, true, 16, 6); zebra(X.e - 11, Y.r2, true, 16, 6);
+zebra(X.aN, Y.n + 11, false, 16, 6); zebra(X.aN, Y.r1 - 11, false, 16, 6); zebra(X.aN - 11, Y.r1, true, 16, 6);
+zebra(X.bS, Y.r2 + 11, false, 16, 6); zebra(X.bS + 11, Y.r2, true, 16, 6); zebra(X.bS, Y.s - 17, false, 16, 6);
+function bollards(x, y, w){ for (let k=0;k<5;k++) el(5, 'circle', { cx:x - w/2 + 2 + k*(w-4)/4, cy:y, r:1.4, fill:'#3e3550' }); }
+bollards(X.aN, 371, 14); bollards(X.aS, 399, 14); bollards(X.bN, 371, 14); bollards(X.bS, 399, 14); bollards(445, Y.r1 + 18, 26); bollards(445, Y.r2 - 18, 26);
+function signal(x, y){ el(5, 'rect', { x:x-2.5, y:y-6, width:5, height:12, rx:1.5, fill:'#3e3550' }); [['#ff6a7a',-3],['#ffd24a',0],['#5cd8a0',3]].forEach(([c,dy])=>el(5, 'circle', { cx:x, cy:y+dy, r:1.2, fill:c })); }
+[[431,Y.r1 - 12],[459,Y.r1 + 12],[431,Y.r2 - 12],[459,Y.r2 + 12],[X.w - 12,372],[X.w + 12,398],[240,546]].forEach(p=>signal(...p));
+const arrow = (x, y, a, sz=1) => el(5, 'path', { d:'M-4 -3 L3 0 L-4 3', transform:`translate(${x} ${y}) rotate(${a}) scale(${sz})`, fill:'none', stroke:'#fbf8f6', 'stroke-width':1.6 });
+[[320,Y.n,0],[570,Y.n,0],[X.e,260,90],[X.e,520,90],[X.w,520,270],[X.w,250,270]].forEach(a=>arrow(...a)); [570,330].forEach(x=>[-9,9].forEach(o=>arrow(x, Y.s + o, 180)));
+[[300,Y.r1],[590,Y.r1],[300,Y.r2],[590,Y.r2]].forEach(([x,y])=>{ arrow(x, y - 3.5, 0, .8); arrow(x, y + 3.5, 180, .8); });
+function busStop(x, y){ el(5, 'rect', { x:x-4.5, y:y-4.5, width:9, height:9, rx:2, fill:'#5a8fd0', stroke:'#fffdfa', 'stroke-width':1.2 }); el(5, 'rect', { x:x-2.5, y:y-2, width:5, height:3, fill:'#fffdfa' }); }
+[[520,Y.n + 11],[X.e - 11,470],[510,Y.s - 17]].forEach(p=>busStop(...p));
+
+/* ---------------- blocks and houses: houses at index.html's size (about 7–9 m wide, 9 m deep) ---------------- */
+const RES = [], res = (x0,y0,x1,y1) => RES.push([x0,y0,x1,y1]);
+function hitsRes(x0,y0,x1,y1){ if (RES.some(r=>x0 < r[2] && x1 > r[0] && y0 < r[3] && y1 > r[1])) return true; const cx = Math.max(x0, Math.min(PZ.x, x1)), cy = Math.max(y0, Math.min(PZ.y, y1)); return Math.hypot(cx-PZ.x, cy-PZ.y) < PZ.r + 6; }
+const COL = { home:['#d6e4f4','#f6dce4'], shop:['#c5d8ef','#f2c7d4'] };
+let HOUSES = 0;
+function house(x0, y0, x1, y1, kind, face){
+  if (hitsRes(x0,y0,x1,y1)) return false; HOUSES++;
+  const nside = (y0+y1)/2 < Y.arc ? 0 : 1, fill = COL[kind][nside], stroke = nside ? '#d3a2b4' : '#9db5d6';
+  el(4, 'rect', { x:x0, y:y0, width:x1-x0, height:y1-y0, fill, stroke, 'stroke-width':1, rx:1 });
+  const horiz = face === 'n' || face === 's';
+  if (kind === 'home'){ if (horiz) el(4, 'line', { x1:x0+2, y1:(y0+y1)/2, x2:x1-2, y2:(y0+y1)/2, stroke, 'stroke-width':1 }); else el(4, 'line', { x1:(x0+x1)/2, y1:y0+2, x2:(x0+x1)/2, y2:y1-2, stroke, 'stroke-width':1 }); }
+  if (kind === 'shop'){ const aw = nside ? '#e590a8' : '#8fb0dc';
+    if (face === 'n') el(4, 'rect', { x:x0+1, y:y0-3, width:x1-x0-2, height:3, fill:aw }); if (face === 's') el(4, 'rect', { x:x0+1, y:y1, width:x1-x0-2, height:3, fill:aw });
+    if (face === 'w') el(4, 'rect', { x:x0-3, y:y0+1, width:3, height:y1-y0-2, fill:aw }); if (face === 'e') el(4, 'rect', { x:x1, y:y0+1, width:3, height:y1-y0-2, fill:aw }); }
+  return true;
+}
+function block(x0, y0, x1, y1, o={}){
+  const d = o.depth || 25, k = o.kind || 'home', g = o.gap ?? 3;
+  el(3, 'rect', { x:x0, y:y0, width:x1-x0, height:y1-y0, fill:o.ground || '#e9e3d8', rx:2 });
+  if (y1 - y0 > 2*d + 8 && x1 - x0 > 2*d + 8) el(3, 'rect', { x:x0+d+2, y:y0+d+2, width:x1-x0-2*d-4, height:y1-y0-2*d-4, fill:'#dcebd2', rx:3 });
+  const fw = () => [20,22,24,25][Math.floor(rnd()*4)], kindAt = (face) => (o.kinds && o.kinds[face]) || k, faces = o.faces || 'nswe';
+  if (faces.includes('n')){ let x = x0 + 1; while (x < x1 - 14){ const w = Math.min(fw(), x1 - 1 - x); if (w < 14) break; house(x, y0+1, x+w, y0+d, kindAt('n'), 'n'); x += w + g; } }
+  if (faces.includes('s') && y1 - y0 >= 2*d + 4){ let x = x0 + 1; while (x < x1 - 14){ const w = Math.min(fw(), x1 - 1 - x); if (w < 14) break; house(x, y1-d, x+w, y1-1, kindAt('s'), 's'); x += w + g; } }
+  if (o.trees) o.trees.forEach(([tx,ty])=>tree(tx, ty));
+}
+// block edges: 15 px from a car road's centre or the avenue, 16 from the arcade, 21 from the wide south road, 10 from a lane
+const B = { c0:[275,345], c0s:[275,340], c1n:[375,430], c1s:[360,430], c2:[460,520], c2s:[460,530], c2t:[460,525], c3n:[540,615], c3s:[550,615], c3t:[555,615] };
+const R = { r0:[225,275], r1:[305,369], r2:[401,465], r3:[495,539] };
+
+/* ---------------- the special places (each reserves its ground before any house is placed) ---------------- */
+// G the clock tower: the whole north-west block, a paved forecourt, the tower in the middle
+res(275,225,345,275);
+el(4, 'rect', { x:276, y:226, width:68, height:48, fill:'#f8f2ea', stroke:'#d8ccc0', 'stroke-width':1, rx:2 });
+for (let k=1;k<=2;k++) el(4, 'rect', { x:276 + k*7, y:226 + k*7, width:68 - k*14, height:48 - k*14, fill:'none', stroke:'#ece2d4', 'stroke-width':1 });
+el(5, 'rect', { x:301, y:241, width:18, height:18, fill:'#ffffff', stroke:'#6f6290', 'stroke-width':2 }); el(5, 'circle', { cx:310, cy:250, r:4, fill:'#6f6290' });
+// H the empty house, at the end of a dead-end lane off the north road
+res(394,250,416,273); res(401,224,409,251); el(4, 'path', { d:'M405 226 L405 251', stroke:'#efe8e2', 'stroke-width':6 });
+// F the clinic, facing the north road
+res(460,225,515,251);
+// E the little school: a two-storey bar along the north road, a wing on the sea side, a small yard
+res(540,225,615,275);
+// A + station square: the two west blocks either side of the arcade become one station square
+res(275,305,340,465);
+// D the town office, facing the plaza; M the apartment slab; K the convenience store; N the park; P the car park; I the bar alley
+res(466,306,520,337); res(544,307,612,328); res(462,497,503,520); res(360,495,430,539); res(555,495,615,539); res(275,495,340,539);
+
+// the ordinary blocks (blue north of the arcade, pink south); shops face the arcade
+block(B.c1n[0], R.r0[0], B.c1n[1], R.r0[1], { faces:'ns', depth:22 });
+block(B.c2[0], R.r0[0], B.c2[1], R.r0[1], { faces:'ns', depth:22 });
+block(B.c1n[0] - 5, R.r1[0], B.c1n[1], R.r1[1], { kinds:{ s:'shop' } });
+block(B.c2[0], R.r1[0], B.c2[1], R.r1[1], { kinds:{ s:'shop' } });
+block(B.c3n[0], R.r1[0], B.c3n[1], R.r1[1], { kinds:{ s:'shop' } });
+block(B.c1s[0], R.r2[0], B.c1s[1], R.r2[1], { kinds:{ n:'shop' } });
+block(B.c2s[0], R.r2[0], B.c2s[1], R.r2[1], { kinds:{ n:'shop' } });
+block(B.c3s[0], R.r2[0], B.c3s[1], R.r2[1], { kinds:{ n:'shop' } });
+block(B.c2t[0], R.r3[0], B.c2t[1], R.r3[1], { faces:'n' });
+
+// now draw the special places over their reserved ground
+// F clinic
+el(4, 'rect', { x:462, y:227, width:50, height:22, fill:'#fffdf8', stroke:'#b8aab8', 'stroke-width':1.2, rx:1 }); el(4, 'path', { d:'M484 233 h4 v4 h4 v4 h-4 v4 h-4 v-4 h-4 v-4 h4 Z', fill:'#7ccfb8' });
+// H empty house
+el(4, 'rect', { x:396, y:252, width:18, height:19, fill:'#d4cfd2', stroke:'#8a8090', 'stroke-width':1.2, 'stroke-dasharray':'3 2' });
+// E school
+el(3, 'rect', { x:540, y:225, width:75, height:50, fill:'#e9e3d8', rx:2 });
+el(4, 'rect', { x:542, y:227, width:71, height:16, fill:'#fffdf8', stroke:'#b8aab8', 'stroke-width':1.2 }); el(4, 'rect', { x:597, y:243, width:16, height:30, fill:'#fffdf8', stroke:'#b8aab8', 'stroke-width':1.2 });
+el(4, 'rect', { x:543, y:246, width:51, height:27, fill:'url(#field)', stroke:'#dccaa8', rx:2 }); el(4, 'ellipse', { cx:568, cy:259.5, rx:18, ry:9, fill:'none', stroke:'#fffaf0', 'stroke-width':1.3 });
+// D town office: white stone, a colonnade facing the plaza
+el(4, 'rect', { x:466, y:306, width:54, height:31, fill:'#fffdf8', stroke:'#b8aab8', 'stroke-width':1.2 }); for (let x=469; x<518; x+=5) el(4, 'circle', { cx:x, cy:334, r:1, fill:'#c8b8a8' });
+// M apartments
+el(4, 'rect', { x:544, y:307, width:68, height:21, fill:'#e9cde0', stroke:'#c79ab4', 'stroke-width':1.2 }); for (let k=0;k<7;k++) el(4, 'line', { x1:547+k*10, y1:309, x2:547+k*10, y2:326, stroke:'#d8b4ca', 'stroke-width':.8 }); el(4, 'circle', { cx:606, cy:313, r:3, fill:'#fffdf8', stroke:'#a69cb8' });
+// K convenience store
+el(4, 'rect', { x:463, y:498, width:39, height:21, fill:'#fffdf8', stroke:'#b8aab8', 'stroke-width':1.2 }); el(4, 'rect', { x:463, y:498, width:39, height:4, fill:'#f39ab8' });
+// N the park: a pond, a sandpit, swings, trees, benches
+el(4, 'rect', { x:361, y:496, width:68, height:42, fill:'#d4e6cc', stroke:'#b9d6a8', rx:3 }); el(4, 'ellipse', { cx:383, cy:513, rx:13, ry:7, fill:'#c9def2', stroke:'#a9c7e6' });
+el(4, 'rect', { x:404, y:520, width:18, height:12, fill:'#efe2c8', stroke:'#dccaa8', rx:2 }); el(4, 'path', { d:'M405 504 h18 M407 504 v9 M421 504 v9', stroke:'#e590a8', 'stroke-width':1.6, fill:'none' });
+[[366,530],[396,530],[366,502],[425,500]].forEach(([x,y])=>tree(x, y, 3.6));
+// I the bar alley (横丁): a narrow lane of tiny drinking places, the bar at its far end
+el(3, 'rect', { x:275, y:495, width:65, height:44, fill:'#e2dad6', rx:2 }); el(4, 'rect', { x:303, y:495, width:8, height:30, fill:'#efe8e2' });
+[[278,497,24,12],[278,511,24,12],[312,497,26,12],[312,511,26,12]].forEach(([x,y,w,h])=>el(4, 'rect', { x, y, width:w, height:h, fill:'#f2c7d4', stroke:'#d3a2b4', 'stroke-width':1 }));
+el(4, 'rect', { x:290, y:525, width:34, height:13, fill:'#b89ab8', stroke:'#7a5a7a', 'stroke-width':1.2 });
+for (let y=500; y<524; y+=5) [303.5, 310.5].forEach(x=>el(5, 'circle', { cx:x, cy:y, r:1, fill:'#ff6a7a' }));     // red lanterns down the alley
+
+// the car park (P): a few cars, a roofed bicycle rack; cars 3.6 × 1.6 m and bays 2.5 × 5 m as in index.html
+{ const x0 = 555, y0 = 496, W = 60, Hh = 42, ix0 = x0 + W - 47, iy0 = y0, ih = Hh;
+  el(5, 'rect', { x:x0, y:y0, width:W, height:Hh, fill:'#cfe4c4', rx:2 }); el(5, 'rect', { x:ix0, y:iy0, width:45, height:ih, fill:'#b4aec4', stroke:'#8a84a0', 'stroke-width':.8 });
+  el(5, 'rect', { x:ix0 + 14, y:iy0, width:17, height:ih, fill:'#bdb7cc' });
+  const cars = ['#f4c8d8','#c8d8f4','#f2f0f4','#e8d0a8']; let n = 0;
+  [ix0, ix0 + 31].forEach((bx, side)=>{ for (let r=0;r<=5;r++) el(5, 'line', { x1:bx, y1:iy0 + 2 + r*7, x2:bx + 14, y2:iy0 + 2 + r*7, stroke:'#f4f0f6', 'stroke-width':.7 });
+    for (let r=0;r<5;r++) if ((n++*7 + side*3) % 10 < 3) el(5, 'rect', { x:bx + 2, y:iy0 + 3.3 + r*7, width:10, height:4.4, rx:1.4, fill:cars[n % cars.length], stroke:'#6e6880', 'stroke-width':.5 }); });
+  el(5, 'rect', { x:x0 + 1.5, y:y0 + 2, width:10, height:Hh - 4, fill:'none', stroke:'#8a84a0', 'stroke-width':.6, 'stroke-dasharray':'2 1.5' });
+  for (let r=0;r<14;r++) if (r % 5 !== 2) el(5, 'rect', { x:x0 + 4, y:y0 + 4 + r*2.6, width:5, height:1.7, rx:.8, fill:['#f4a8c8','#a8c8f4','#fff0a8','#c8e4d8'][r % 4], stroke:'#6e6880', 'stroke-width':.3 });
+  el(5, 'rect', { x:ix0 + 15, y:y0 - 6, width:10, height:10, rx:2, fill:'#5a8fd0', stroke:'#fffdfa', 'stroke-width':1 }); el(5, 'text', { x:ix0 + 20, y:y0 + 2.5, 'text-anchor':'middle', 'font-size':9, 'font-weight':700, fill:'#fff' }, 'P'); }
+
+/* ---------------- the station strip: outside the loop road, between the road and the river ---------------- */
+// river wall ≈ x 200 | track 204–212 | platform 212–222 | station building 224–244 | the loop road's sidewalk from 246
+{ [[218,250],[236,250],[218,272],[236,322],[220,322]].forEach(([x,y])=>tree(x, y, 3.6));
+  el(4, 'path', { d:'M208 470 Q208 560 246 560', fill:'none', stroke:'#d8c6a8', 'stroke-width':8 });
+  el(4, 'path', { d:'M206.6 470 Q206.6 561.4 246 561.4 M209.4 470 Q209.4 558.6 246 558.6', fill:'none', stroke:'#5e5670', 'stroke-width':.8 });
+  el(4, 'rect', { x:204, y:340, width:8, height:130, fill:'#d8c6a8', stroke:'#fffdf8', 'stroke-width':1 });
+  for (let t = 342; t < 470; t += 2.2) el(4, 'line', { x1:205.5, y1:t, x2:210.5, y2:t, stroke:'#a8957c', 'stroke-width':.8 });
+  [206.6, 209.4].forEach(x=>el(4, 'line', { x1:x, y1:340, x2:x, y2:470, stroke:'#5e5670', 'stroke-width':.8 }));
+  el(4, 'rect', { x:204, y:337.6, width:8, height:2.4, fill:'#c0587a' });                                        // the buffer stop
+  [202.5, 214.5].forEach(x=>el(4, 'line', { x1:x, y1:434, x2:x, y2:500, stroke:'#9a8aa8', 'stroke-width':.8, 'stroke-dasharray':'1.5 1.5' }));
+  el(4, 'rect', { x:212.5, y:345, width:9, height:85, fill:'#f4ece2', stroke:'#c8b8a8', 'stroke-width':.8 });     // the platform, 30 m
+  el(4, 'rect', { x:203, y:343, width:20, height:89, fill:'none', stroke:'#b8aab8', 'stroke-width':.8, 'stroke-dasharray':'3 2' });   // its canopy
+  el(4, 'rect', { x:224, y:350, width:20, height:70, fill:'#fffdf8', stroke:'#b8aab8', 'stroke-width':1.2, rx:1.5 });  // the station house, 7 × 25 m
+  el(4, 'rect', { x:241, y:380, width:4, height:10, fill:'#c8b8e0' });                                            // its door, facing the arcade
+  el(4, 'rect', { x:228, y:380, width:9, height:9, fill:'#fffdf8', stroke:'#8a7aa0', 'stroke-width':1.3 }); }
+// the station square, across the road: bicycles and the police box to the north, a small square with a clock pole in the middle, the bus and taxi turn-round to the south
+{ el(4, 'rect', { x:276, y:306, width:63, height:158, fill:'#f6efe4', stroke:'#e0d4c4', 'stroke-width':1, rx:3 });
+  el(4, 'rect', { x:280, y:310, width:44, height:16, fill:'none', stroke:'#8a84a0', 'stroke-width':.6, 'stroke-dasharray':'2 1.5' });
+  for (let c=0;c<6;c++) for (let r=0;r<5;r++) if ((c + r*3) % 7 !== 0) el(4, 'rect', { x:282 + c*7, y:312 + r*2.6, width:5, height:1.7, rx:.8, fill:['#f4a8c8','#a8c8f4','#fff0a8','#c8e4d8'][(c + r) % 4], stroke:'#6e6880', 'stroke-width':.3 });
+  el(4, 'rect', { x:327, y:330, width:11, height:11, fill:'#fffdf8', stroke:'#5a6a9a', 'stroke-width':1.4 }); el(4, 'circle', { cx:332.5, cy:327, r:1.6, fill:'#ff6a7a' });   // the police box (交番), its red lamp
+  el(4, 'rect', { x:281, y:334, width:3, height:3, fill:'#c8e4f4', stroke:'#8a9ab8', 'stroke-width':.5 });                                       // a phone box
+  el(4, 'rect', { x:279, y:352, width:58, height:66, fill:'#f8ead6', stroke:'#e8d4b8', rx:3 }); el(4, 'circle', { cx:300, cy:385, r:2.2, fill:'#6f6290' });   // the walking square and its clock pole
+  [[288,360],[328,360],[288,410],[328,410]].forEach(([x,y])=>tree(x, y, 3.4)); [[310,365],[310,405]].forEach(([x,y])=>el(4, 'rect', { x:x-5, y:y-1, width:10, height:2.4, fill:'#c8b8e0' }));
+  el(4, 'path', { d:'M281 424 h52 a4 4 0 0 1 4 4 v30 a4 4 0 0 1 -4 4 h-52 Z', fill:'#b4aec4' });                                                 // the turn-round, open to the road on the west
+  el(4, 'rect', { x:294, y:434, width:30, height:18, rx:8, fill:'#dcebd2', stroke:'#b9d6a8' });
+  el(4, 'rect', { x:294, y:425.5, width:29, height:7, rx:1.5, fill:'#c8d8f4', stroke:'#6e6880', 'stroke-width':.5 });                         // a bus, 10.5 m
+  for (let k=0;k<3;k++) el(4, 'rect', { x:290 + k*14, y:454, width:12, height:5, rx:1.4, fill:'#fff0a8', stroke:'#6e6880', 'stroke-width':.5 }); }   // taxis waiting
+
+/* ---------------- the plaza on top: 32 m across, rings, a fountain, trees off the axes, benches ---------------- */
+el(4, 'circle', { cx:PZ.x, cy:PZ.y, r:PZ.r + 3, fill:'#e3d9d4' }); el(4, 'circle', { cx:PZ.x, cy:PZ.y, r:PZ.r, fill:'#fbf4ea' });
+for (let k=1;k<=3;k++) el(4, 'circle', { cx:PZ.x, cy:PZ.y, r:k*13, fill:'none', stroke:'#eedfcb', 'stroke-width':1.2 });
+for (let i=0;i<8;i++){ const a = i/8*Math.PI*2 + Math.PI/8; tree(PZ.x + Math.cos(a)*35, PZ.y + Math.sin(a)*35, 3.6); }
+[[1,1],[-1,1],[1,-1],[-1,-1]].forEach(([sx,sy])=>el(4, 'rect', { x:PZ.x + sx*22 - 4, y:PZ.y + sy*22 - 1.2, width:8, height:2.4, fill:'#c8b8d8', transform:`rotate(${sx*sy*-45} ${PZ.x + sx*22} ${PZ.y + sy*22})` }));
+el(5, 'circle', { cx:PZ.x, cy:PZ.y, r:7, fill:'#ece0e8', stroke:'#b8aab8', 'stroke-width':1 }); el(5, 'circle', { cx:PZ.x, cy:PZ.y, r:5, fill:'#cfe1f2' }); el(5, 'circle', { cx:PZ.x, cy:PZ.y, r:1.5, fill:'#ece0e8' });
+// the arcade's columns, both sides, not across the plaza or the lanes
+for (let x=366; x<614; x+=8){ if (Math.abs(x - PZ.x) < PZ.r + 4 || Math.abs(x - X.bN) < 9) continue; [373.5, 396.5].forEach(y=>el(4, 'rect', { x:x-1, y:y-1, width:2, height:2, fill:'#c9ae96' })); }
+
+/* ---------------- the harbour strip and the seaside walk ---------------- */
+[[648,230,28,48],[648,470,28,58]].forEach(([x,y,w,h])=>{ el(4, 'rect', { x, y, width:w, height:h, fill:'#ddd8e4', stroke:'#a69cb8' }); el(4, 'rect', { x:x+1, y:y+1, width:w-2, height:h-2, fill:'url(#saw)' }); });
+[[650,336],[650,352]].forEach(([x,y],i)=>{ el(4, 'rect', { x, y, width:24, height:12, fill:'#fffdf8', stroke:'#c4b8d0' }); for (let k=0;k<6;k++) el(4, 'rect', { x:x+k*4, y, width:2, height:12, fill:i%2 ? '#f39ab8' : '#8fb0dc', opacity:.8 }); });
+el(4, 'rect', { x:681, y:176, width:14, height:424, fill:'#eadcca', stroke:'#c8b49c', 'stroke-width':.8 }); for (let y=180; y<598; y+=4) el(4, 'line', { x1:681, y1:y, x2:695, y2:y, stroke:'#dccab4', 'stroke-width':.5 });
+el(4, 'line', { x1:695, y1:176, x2:695, y2:600, stroke:'#9a8aa8', 'stroke-width':1.2 });
+for (let y=200; y<590; y+=40){ el(5, 'rect', { x:683, y, width:3, height:7, fill:'#c8b8e0' }); el(5, 'circle', { cx:692, cy:y + 20, r:1.6, fill:'#fff2c8', stroke:'#8a7aa0', 'stroke-width':.6 }); }
+el(5, 'rect', { x:681, y:296, width:85, height:9, fill:'#e6d8c8', stroke:'#b8a08c' });                                // the ferry pier
+el(5, 'path', { d:'M695 248 L800 230', stroke:'#d8ccc6', 'stroke-width':7, 'stroke-linecap':'round' }); el(5, 'circle', { cx:803, cy:229, r:6.5, fill:'#fffdf8', stroke:'#c0587a', 'stroke-width':2 });
+el(5, 'path', { d:'M803 229 L470 170 A340 340 0 0 0 450 360 Z', fill:'url(#beam)', opacity:.5 });
+// the tram leaves the south road for its own quay platform, then goes out over the sea and back
+trackBed(644, 696, Y.s); el(4, 'rect', { x:648, y:546, width:28, height:7, fill:'#f4ece2', stroke:'#c8b8a8', 'stroke-width':.8 }); el(4, 'rect', { x:647, y:544, width:30, height:11, fill:'none', stroke:'#b8aab8', 'stroke-width':.6, 'stroke-dasharray':'2 1.5' });
+el(5, 'path', { d:'M696 560 L770 560 C 830 560, 840 495, 795 495 C 755 495, 755 560, 770 560', fill:'none', stroke:'#8a7f9e', 'stroke-width':3, 'stroke-dasharray':'7 3' });
+el(5, 'path', { d:'M766 300 C 830 300, 850 255, 820 245 C 790 236, 780 285, 766 300', fill:'none', stroke:'#7c7290', 'stroke-width':1.4, 'stroke-dasharray':'4 4', 'marker-end':'url(#arr)' });
+
+/* ---------------- the ways out, none of which work ---------------- */
+el(5, 'rect', { x:152, y:292, width:50, height:16, fill:'#f4ece6', stroke:'#b8aab8', 'stroke-width':1.2 });                  // west bridge
+el(5, 'path', { d:'M152 300 L80 300', stroke:'#efe6e0', 'stroke-width':12 }); el(5, 'path', { d:'M80 287 A13 13 0 0 0 80 313 Z', fill:'#4a4260' });
+for (let k=0;k<4;k++) el(5, 'rect', { x:84, y:288+k*6.5, width:5, height:4, fill:k%2 ? '#f4d870' : '#3e3550' });
+el(5, 'rect', { x:435, y:140, width:20, height:47, fill:'#f4ece6', stroke:'#b8aab8', 'stroke-width':1.2 });                  // north bridge, the road up into the hills, a barrier
+el(5, 'path', { d:'M445 140 L445 118 L412 100 L470 80 L445 58', fill:'none', stroke:'#efe6e0', 'stroke-width':9, 'stroke-linejoin':'round' }); el(5, 'path', { d:'M435 58 L455 58', stroke:'#c0587a', 'stroke-width':4 });
+el(5, 'rect', { x:435, y:590, width:20, height:17, fill:'#f4ece6', stroke:'#b8aab8', 'stroke-width':1.2 }); el(5, 'rect', { x:435, y:622, width:20, height:16, fill:'#f4ece6', stroke:'#b8aab8', 'stroke-width':1.2 });   // the broken south bridge
+el(5, 'path', { d:'M445 640 L445 690', stroke:'#efe6e0', 'stroke-width':10, 'stroke-dasharray':'6 4' });
+el(5, 'rect', { x:536, y:590, width:9, height:44, fill:'#d8c8b8' }); el(5, 'path', { d:'M540 634 L540 652', stroke:'#efe6e0', 'stroke-width':5 }); el(5, 'rect', { x:520, y:652, width:42, height:20, fill:'none', stroke:'#a69cb8', 'stroke-dasharray':'2 2' });   // footbridge to the fenced empty lot
+
+/* ---------------- watching: the tower's sight lines, cameras, loudspeakers ---------------- */
+[[1,0],[0,1],[.83,.55],[.55,.83]].forEach(([dx,dy])=>el(5, 'line', { x1:310 + dx*16, y1:250 + dy*16, x2:310 + dx*420, y2:250 + dy*420, stroke:'#6f6290', 'stroke-width':.9, 'stroke-dasharray':'2 7', opacity:.45 }));
+function cam(x, y, a){ const r = 22, s = .45; el(5, 'path', { d:`M${x} ${y} L${x + Math.cos(a-s)*r} ${y + Math.sin(a-s)*r} A${r} ${r} 0 0 1 ${x + Math.cos(a+s)*r} ${y + Math.sin(a+s)*r} Z`, fill:'#c0587a', opacity:.13 }); el(5, 'rect', { x:x-3, y:y-2, width:6, height:4, rx:1, fill:'#c0587a' }); }
+[[205,296,0],[458,192,Math.PI/2],[458,578,-Math.PI/2],[268,372,Math.PI],[370,374,0],[520,374,Math.PI],[640,300,Math.PI],[600,550,Math.PI]].forEach(c=>cam(...c));
+function speaker(x, y){ el(5, 'circle', { cx:x, cy:y, r:2.6, fill:'#3e3550' }); [6,9.5].forEach(r=>el(5, 'path', { d:`M${x+r*.7} ${y-r*.7} A${r} ${r} 0 0 1 ${x+r*.7} ${y+r*.7}`, fill:'none', stroke:'#3e3550', 'stroke-width':1 })); }
+[[350,282],[540,282],[352,490],[540,490]].forEach(p=>speaker(...p));
+
+/* ---------------- words ---------------- */
+label(445, 445, '中央广场', { s:12, w:700 }); label(445, 457, '喷泉 · 全步行 · 直径 32 m', { s:9, c:'#6f6290' });
+label(395, 380, '拱廊商店街', { s:9, w:700, c:'#8a5a6a' }); label(575, 380, '拱廊商店街', { s:9, w:700, c:'#8a5a6a' });
+label(310, 284, '钟塔', { s:10, w:700, c:'#6f6290' }); label(234, 336, '车站', { s:10, w:700, c:'#6f6290' }); label(196, 520, '电车专用线', { s:8, c:'#7c6a50', a:'end' });
+label(308, 348, '站前广场', { s:8, c:'#7c7290' }); label(308, 472, '公交 · 出租车', { s:8, c:'#7c7290' }); label(662, 542, '港口站', { s:8, c:'#7c6a50' }); label(688, 172, '海边步道', { s:8, c:'#8a6a48' });
+label(560, 205, '环岛车道（单向）', { s:8, c:'#6e6480' }); label(560, 287, '一丁目通（双向）', { s:8, c:'#6e6480' }); label(400, 477, '二丁目通（双向）', { s:8, c:'#6e6480' }); label(530, 580, '环岛车道 · 中间是电车专用轨道', { s:8, c:'#6e6480' });
+label(300, 132, '堤防（草坡，高过屋檐）', { s:9, c:'#5f7a52' }); label(560, 150, '北河', { s:9, c:'#5a78a0' }); label(150, 430, '西河', { s:9, c:'#5a78a0' }); label(330, 640, '南河', { s:9, c:'#5a78a0' });
+label(560, 40, '山', { s:12, c:'#9a8cb0' }); label(70, 220, '山', { s:12, c:'#9a8cb0' }); label(220, 730, '山', { s:12, c:'#9a8cb0' }); label(800, 420, '海', { s:14, c:'#5a78a0' }); label(872, 760, '海平线', { s:9, c:'#5a78a0', a:'end' });
+const PLACES = [
+  ['A','车站','在环岛车道外侧、河和路之间。站房 7 × 25 m，门朝拱廊街；站房和轨道之间是 30 m 长、带顶棚的站台。电车在这里始发，出站后沿河往南，在西南角接进南边大路中间的专用轨道', 234, 365],
+  ['B','拱廊商店街','从站前广场一直到港口，路两边是带雨棚的町家店铺；面包店、咖啡店、花店、洗衣房都在这条街上', 395, 360],
+  ['C','中央广场 + 喷泉','直径 32 m（index 版是 26 m 见方），全步行；17:47 所有人在这里停下来看向镜头', 470, 405],
+  ['D','镇公所','白色石材，柱廊朝广场；管户籍、防灾广播和钟塔', 493, 321],
+  ['E','小学（分校）','沿北路一栋两层的校舍，靠海一侧一个侧翼，一个小操场；17:00 放学铃', 600, 236],
+  ['F','诊所','朝北边的环路，护士白班的地方', 487, 238],
+  ['G','钟塔','西北角整个街坊，石砌前庭中间一座约 30 m 的塔，镇上唯一高过堤防的东西', 290, 236],
+  ['H','空房子','北边一条死胡同的尽头', 405, 262],
+  ['I','酒吧横丁','西南角一条很窄的小巷，两边四间小店，酒吧在巷子尽头，挨着电车线，小孩不能进', 290, 505],
+  ['J','钟表店','拱廊街南侧，广场东边', 495, 412],
+  ['K','便利店','大道南段和二丁目通的路口，24 小时亮着', 482, 508],
+  ['L','港口','两栋锯齿屋顶仓库、早市摊位、渡轮码头、电车的港口站', 662, 320],
+  ['M','公寓','一栋五层长条楼，屋顶有水箱，护士住这里', 578, 317],
+  ['N','公园','池塘、沙坑、秋千，女儿玩的地方', 395, 517],
+  ['O','灯塔','防波堤尽头，每晚光扫过全镇', 803, 212],
+];
+PLACES.forEach(([k,,,x,y])=>badge(x, y, k));
+const TRAPS = [
+  ['1','西隧道','拱廊街轴线以北，过桥后是一个永远在施工的隧道口', 100, 278],
+  ['2','北山路','大道往北过桥爬上山，尽头一道红白栏杆', 470, 50],
+  ['3','南桥','断在河中间，"维修中"已经很多年了', 470, 615],
+  ['4','渡轮','开到海上转一圈，又回到同一个码头', 840, 268],
+  ['5','电车','只在两头上下车：西边的车站和港口站。从港口开到海上绕一圈，又回来', 830, 470],
+  ['6','海平线的接缝','天气好的时候，远处的海面有一条很细的线', 880, 700],
+  ['7','堤防','比屋檐高，在镇里往外看只能看到草坡和天', 260, 132],
+  ['8','钟塔的视线','钟塔在西北角，俯视每一条街；广播喇叭和摄像头沿街排开', 360, 252],
+  ['9','南岸小桥','过去是一块围起来的空地，里面什么也没有', 580, 668],
+];
+TRAPS.forEach(([k,,,x,y])=>badge(x, y, k, true));
+
+/* ---------------- side panel ---------------- */
+document.getElementById('houses').textContent = HOUSES;
+const lg = document.getElementById('lg');
+[['#d6e4f4','北半边住宅（蓝）'],['#f6dce4','南半边住宅（粉）'],['#c5d8ef','町家店铺，色条 = 雨棚，朝街'],['#fffdf8','公共建筑（白色石材）'],['#ddd8e4','仓库（锯齿屋顶）'],['#e9cde0','公寓'],
+ ['#a29cb6','车道（环岛单向）'],['#aaa4bc','车道（镇内双向，黄白中线）'],['#efe8e2','人行道（每条车道两侧）'],['#e6e0e4','人车共用生活道路（绿边）'],['#f6e4cc','步行区 / 拱廊商店街'],['#d8c6a8','电车专用轨道'],['#eadcca','海边木栈道'],['#d4e6cc','绿地 / 堤防'],['#b3cfea','河与海']]
+  .forEach(([c,t])=>{ const s = document.createElement('div'); s.className = 'sw'; s.style.background = c; lg.appendChild(s); const d = document.createElement('div'); d.textContent = t; lg.appendChild(d); });
+[['<span class="sw" style="display:inline-block;background:#c0587a;width:12px;height:9px"></span>','摄像头（淡红扇形是视野）'],['<span style="display:inline-block;width:12px;height:12px;border-radius:50%;background:#3e3550"></span>','防灾广播喇叭'],
+ ['<span style="display:inline-block;width:10px;height:10px;border-radius:2px;background:#5a8fd0"></span>','公交站'],['<span style="display:inline-block;width:6px;height:12px;border-radius:2px;background:#3e3550"></span>','红绿灯'],
+ ['<span style="display:inline-block;width:6px;height:6px;border-radius:50%;background:#3e3550"></span>','车挡（车进不了步行区）']].forEach(([h,t])=>{ const s = document.createElement('div'); s.innerHTML = h; lg.appendChild(s); const d = document.createElement('div'); d.textContent = t; lg.appendChild(d); });
+const tl = document.getElementById('traps'); TRAPS.forEach(([k,n,t])=>{ const li = document.createElement('li'); li.innerHTML = `<span class="tag">${k}</span><b>${n}</b>：${t}`; tl.appendChild(li); });
+const pl = document.getElementById('places'); PLACES.forEach(([k,n,t])=>{ const li = document.createElement('li'); li.innerHTML = `<span class="tag">${k}</span><b>${n}</b>：${t}`; pl.appendChild(li); });
+</script>
+</body>
+</html>

@@ -1,0 +1,59 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "invisible-harmony",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8791",
+        "--directory",
+        "invisible-harmony"
+      ],
+      "port": 8791
+    },
+    {
+      "name": "afterimage-web",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8792",
+        "--directory",
+        "TheAfterimage_web"
+      ],
+      "port": 8792
+    },
+    {
+      "name": "protagonist",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8793"
+      ],
+      "port": 8793
+    },
+    {
+      "name": "protagonist-2",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8794"
+      ],
+      "port": 8794
+    },
+    {
+      "name": "shots",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "/private/tmp/claude-501/-Users-josie-Desktop----sva----portfolio-7/7678a56a-536c-47f0-8567-18e42118dbb6/scratchpad/shot_server.py",
+        "8797",
+        "/Users/josie/Desktop/\u5b66\u4e60/sva/\u5927\u56db/portfolio/7/screens"
+      ],
+      "port": 8797
+    }
+  ]
+}

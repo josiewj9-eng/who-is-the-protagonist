@@ -1,0 +1,236 @@
+<title>Relay Storyboard</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&family=JetBrains+Mono:wght@400;600&family=Noto+Sans+SC:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* Layout: a cutting-room contact sheet — timecode rail on the left, 16:9 frame, prompt underneath. Single dark look on purpose. */
+:root{
+  --bg:#141317; --panel:#1d1c22; --line:#2e2c35; --fg:#ebe6dc; --dim:#9a94a3;
+  --red:#d9453a; --amber:#f0a65a; --night:#6f86b8;
+  --display:'Newsreader',Georgia,serif; --body:'Noto Sans SC','PingFang SC',system-ui,sans-serif; --mono:'JetBrains Mono',ui-monospace,Menlo,monospace;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font-family:var(--body);line-height:1.6;
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:40px 80px}
+.wrap{max-width:1080px;margin:0 auto;display:flex;flex-direction:column;gap:48px}
+header h1{font-family:var(--display);font-weight:400;font-size:clamp(40px,7vw,76px);line-height:1;margin:0;letter-spacing:-.01em}
+header h1 i{color:var(--red)}
+header .meta{font-family:var(--mono);font-size:12px;letter-spacing:.14em;color:var(--dim);text-transform:uppercase;margin-top:14px}
+header p{max-width:62ch;color:var(--dim);margin:18px 0 0}
+h2{font-family:var(--mono);font-size:12px;letter-spacing:.2em;text-transform:uppercase;color:var(--amber);margin:0 0 4px;font-weight:600}
+.sec-note{color:var(--dim);margin:0 0 20px;max-width:65ch}
+.style-lock{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:18px 20px;display:flex;flex-direction:column;gap:10px}
+.style-lock code{font-family:var(--mono);font-size:13px;color:var(--fg);white-space:pre-wrap;word-break:break-word}
+.frames{display:flex;flex-direction:column;gap:40px}
+.frame{display:grid;grid-template-columns:96px minmax(0,1fr);gap:20px;padding-top:24px;border-top:1px solid var(--line)}
+.tc{font-family:var(--mono);font-size:13px;color:var(--dim);display:flex;flex-direction:column;gap:6px}
+.tc b{color:var(--fg);font-size:20px;font-weight:600}
+.tc .tag{font-size:10px;letter-spacing:.14em;text-transform:uppercase;padding:2px 6px;border:1px solid var(--line);border-radius:3px;width:max-content}
+.tag.ref{color:var(--amber);border-color:var(--amber)}
+.tag.key{color:var(--night);border-color:var(--night)}
+.body{display:flex;flex-direction:column;gap:12px;min-width:0}
+canvas{width:100%;max-width:100%;aspect-ratio:16/9;display:block;border-radius:3px;background:#000}
+.body h3{font-family:var(--display);font-weight:600;font-size:24px;margin:0;line-height:1.2}
+.body .zh{color:var(--dim);margin:0}
+.prompt{position:relative;background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:14px 16px 14px 16px}
+.prompt code{font-family:var(--mono);font-size:12.5px;line-height:1.65;white-space:pre-wrap;word-break:break-word;display:block;padding-right:72px}
+.prompt button{position:absolute;top:10px;right:10px;font-family:var(--mono);font-size:11px;letter-spacing:.08em;background:transparent;color:var(--amber);border:1px solid var(--line);border-radius:4px;padding:5px 10px;cursor:pointer}
+.prompt button:hover{border-color:var(--amber)}
+.prompt button:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+.use{font-family:var(--mono);font-size:11.5px;color:var(--dim)}
+.use b{color:var(--fg);font-weight:400}
+.tips ol{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:8px;max-width:70ch}
+@media (max-width:640px){.frame{grid-template-columns:1fr;gap:10px}.tc{flex-direction:row;align-items:baseline;gap:12px;flex-wrap:wrap}}
+</style>
+
+<div class="wrap">
+<header>
+  <h1>Relay <i>·</i> 接力</h1>
+  <div class="meta">BEYOND ME · 3:36 · 94 BPM · 参考帧</div>
+  <p>镜头决定不了该跟谁。陌生人擦肩而过的瞬间，主角就换了人。下面的每一帧是<b>构图草图</b>：人物的位置、景别、焦点和光线都已经定好。生图的时候，把草图截图作为构图参考垫进去，再贴上对应的提示词。</p>
+</header>
+
+<section>
+  <h2>风格锁定</h2>
+  <p class="sec-note">每条提示词末尾都已经带上这一段。换工具或者重新生成时，保持它一个字都不改。</p>
+  <div class="style-lock"><code id="style"></code></div>
+</section>
+
+<section>
+  <h2>A · 角色与场景参考（先做这三张）</h2>
+  <p class="sec-note">后面所有镜头都拿这三张当参考图（Midjourney 用 --cref / --sref，Kling 用主体参考，Runway 用 References），保证街角和女孩每次长得一样。</p>
+  <div class="frames" id="refs"></div>
+</section>
+
+<section>
+  <h2>B · 关键帧（视频的首帧 / 尾帧）</h2>
+  <p class="sec-note">“交接”帧既是上一个镜头的尾帧，也是下一个镜头的首帧。两段视频接起来，看着就像一镜到底。</p>
+  <div class="frames" id="keys"></div>
+</section>
+
+<section class="tips">
+  <h2>生成顺序</h2>
+  <ol>
+    <li>先出 R1 街角、R2 女孩，各生成 4 张选 1 张。R3 夜景用 R1 做图生图，只改光线。</li>
+    <li>关键帧都带上 R1 和 R2 作为参考图。草图可以当构图参考，或者在 ControlNet 里当深度图用。</li>
+    <li>把相邻两个关键帧当首帧和尾帧丢进 Kling 或 Runway，生成 5 到 10 秒的视频。运镜写在视频提示词里，比如 tracking shot 或 slow push-in。</li>
+    <li>剪辑时，所有交接点都对齐到拍点。一拍约 0.64 秒，一小节约 2.55 秒。</li>
+  </ol>
+</section>
+</div>
+
+<script>
+const STYLE = "35mm film still, handheld, shallow depth of field, soft film grain, muted colors, an ordinary city street corner with a tram line, a red mailbox, a bench and a single old streetlamp, cinematic, --ar 16:9";
+document.getElementById('style').textContent = STYLE;
+const GIRL = "a young woman in her early 20s, short black bob, oversized grey wool coat, white sneakers";
+
+const FRAMES = [
+ {sec:'refs',tc:'R1',tag:'ref',title:'街角 · 黄昏',zh:'场景总参考。整部片子都在这一个街角发生。',use:'所有镜头的场景参考',
+  p:`Establishing wide shot of a quiet city street corner at golden-hour dusk, tram tracks curving through, a red mailbox, a wooden bench under a tree, one old cast-iron streetlamp, a few small passersby, warm low sun, long shadows`, draw:'r1'},
+ {sec:'refs',tc:'R2',tag:'ref',title:'女孩 · 角色卡',zh:'第一个主角。拿着那张红纸。',use:'角色参考 --cref',
+  p:`Character reference sheet, ${GIRL}, holding a small crumpled red paper scrap, front view, three-quarter view and back view on a neutral grey background, consistent face and clothing, natural light`, draw:'r2'},
+ {sec:'refs',tc:'R3',tag:'ref',title:'街角 · 夜',zh:'同一个街角入夜后。用 R1 做图生图，只改光线。',use:'2:20 之后的场景参考',
+  p:`The same street corner at blue-hour night, streetlamp glowing amber, cool blue ambient light, wet asphalt reflections, lit windows above, sparse passersby`, draw:'r3'},
+
+ {sec:'keys',tc:'0:00',tag:'key',title:'路灯亮起',zh:'黑屏里只有一盏路灯，“啪”地亮了。',use:'开场，0:00–0:05',
+  p:`Almost completely dark frame, a single old streetlamp in the center just flickering on, a small cone of warm light on empty pavement, deep shadows`, draw:'k01'},
+ {sec:'keys',tc:'0:05',tag:'key',title:'红纸起飞',zh:'大远景，人都很小。一张红纸被风卷起来，全画面只有它是红的。',use:'前奏，0:05–0:20',
+  p:`High wide shot of the street corner at dusk, people tiny, a small red paper scrap lifted by the wind in the foreground, the only saturated red in the frame`, draw:'k02'},
+ {sec:'keys',tc:'0:20',tag:'key',title:'女孩捡起红纸',zh:'中景跟拍女孩。主角 #1。',use:'主体开始的首帧',
+  p:`Medium tracking shot, ${GIRL} bending to pick up a red paper scrap from the pavement, background softly blurred, dusk backlight`, draw:'k03'},
+ {sec:'keys',tc:'0:50',tag:'key',title:'交接 ① 女孩 → 骑车人',zh:'两人肩膀擦过的瞬间，焦点从女孩转到骑车人。',use:'K03 的尾帧，也是 K05 的首帧',
+  p:`Over-the-shoulder moment as ${GIRL} and a cyclist in a yellow raincoat pass each other closely, focus shifting from her to the cyclist, motion blur on the wheel`, draw:'k04'},
+ {sec:'keys',tc:'1:00',tag:'key',title:'红灯 · 长椅上的老人',zh:'骑车人停下等红灯，镜头落在背景里的老人身上。',use:'小回落',
+  p:`Cyclist in a yellow raincoat stopped at a red traffic light in the foreground, out of focus; in sharp focus behind, an old man in a flat cap sitting alone on a wooden bench under a tree`, draw:'k05'},
+ {sec:'keys',tc:'1:40',tag:'key',title:'交接 ③ 遛狗的人 → 狗',zh:'低机位，镜头降到狗的高度，人只剩一截腿。',use:'推进段，交接越来越快',
+  p:`Low ground-level shot, a small scruffy dog in sharp focus trotting toward camera, its owner visible only as legs and a leash, dusk light`, draw:'k06'},
+ {sec:'keys',tc:'2:20',tag:'key',title:'断点 · 全街定格',zh:'所有人停在半空中，只有路灯在闪。物件也成了主角。',use:'全片最重要的一帧',
+  p:`Static wide shot, the whole street frozen mid-motion, passersby suspended mid-step, a pigeon frozen mid-flight, dust hanging in the air, only the streetlamp flickering, early night`, draw:'k07'},
+ {sec:'keys',tc:'2:30',tag:'key',title:'快切 · 陌生人肖像',zh:'每人只占一拍，每个人都站在画面正中。做 8 到 12 张，只换人物。',use:'第二次高潮，按拍快切',
+  p:`Centered portrait of an ordinary stranger standing still on the street corner looking into the lens, symmetrical framing, passersby blurred behind, early night [vary: delivery rider / schoolgirl / old woman with groceries / office worker / street sweeper]`, draw:'k08'},
+ {sec:'keys',tc:'3:00',tag:'key',title:'回落 · 她成了背景',zh:'前景是老人在喂猫，焦点清晰。背景里那个女孩走过，虚焦，很小。',use:'回到起点，全片主旨',
+  p:`Night, foreground in sharp focus: an old man on a bench feeding a stray cat under the streetlamp; far background, out of focus and small: ${GIRL} with a red paper scrap walking past unnoticed`, draw:'k09'},
+ {sec:'keys',tc:'3:15',tag:'key',title:'俯视 · 光痕',zh:'从正上方看整个街角，每个人身后都拖着一条淡淡的光痕。',use:'回响，呼应 The Afterimage',
+  p:`Top-down overhead shot of the street corner at night, long-exposure light trails following every pedestrian, faint glowing threads crossing and connecting, streetlamp circle of light`, draw:'k10'},
+ {sec:'keys',tc:'3:30',tag:'key',title:'路灯熄灭',zh:'回到开场的构图，路灯灭了。',use:'片尾，和 K01 首尾呼应',
+  p:`Same framing as the opening: the single streetlamp switching off, the last glow fading, the empty street sinking into darkness`, draw:'k11'},
+];
+
+/* ---------- drawing ---------- */
+const C = {dusk1:'#e9a86a',dusk2:'#7c5a72',dusk3:'#2a2436',night1:'#1d2742',night2:'#0c1020',ground:'#3a3038',groundN:'#141826',amber:'#ffc27a',red:'#e0402f',yellow:'#e8c23a',coat:'#8b8a8c',skin:'#d9b79a'};
+function sky(g,w,h,mode){
+  const gr=g.createLinearGradient(0,0,0,h);
+  if(mode==='dusk'){gr.addColorStop(0,C.dusk3);gr.addColorStop(.45,C.dusk2);gr.addColorStop(.72,C.dusk1);}
+  else if(mode==='night'){gr.addColorStop(0,C.night2);gr.addColorStop(.7,C.night1);}
+  else {gr.addColorStop(0,'#000');gr.addColorStop(1,'#060608');}
+  g.fillStyle=gr;g.fillRect(0,0,w,h);
+}
+function ground(g,w,h,y,mode){g.fillStyle=mode==='night'?C.groundN:mode==='black'?'#050506':C.ground;g.fillRect(0,y*h,w,h-y*h);}
+function buildings(g,w,h,base,mode){
+  const cols=mode==='night'?['#151a2c','#1a2034','#111526']:['#3d2f40','#4a3646','#33283a'];
+  const blocks=[[0,.18,.22],[.2,.08,.16],[.36,.24,.2],[.6,.12,.14],[.76,.2,.24]];
+  blocks.forEach(([x,top,bw],i)=>{g.fillStyle=cols[i%3];g.fillRect(x*w,top*h,bw*w,(base-top)*h);
+    if(mode==='night'){g.fillStyle='rgba(255,200,120,.55)';for(let r=0;r<5;r++)for(let c=0;c<3;c++){if((i*7+r*3+c)%4===0)g.fillRect((x+.02+c*bw/3.3)*w,(top+.05+r*.07)*h,.018*w,.03*h);}}
+  });
+}
+function tram(g,w,h,y){g.strokeStyle='rgba(255,255,255,.12)';g.lineWidth=Math.max(1,w/600);for(const o of [0,.03]){g.beginPath();g.moveTo(0,(y+o)*h);g.quadraticCurveTo(w*.5,(y+o-.04)*h,w,(y+o+.05)*h);g.stroke();}}
+function lamp(g,w,h,x,y,s,on,glow=1){
+  const X=x*w,Y=y*h,S=s*h;
+  if(on){const rg=g.createRadialGradient(X,Y,0,X,Y,S*1.1);rg.addColorStop(0,`rgba(255,194,122,${.55*glow})`);rg.addColorStop(1,'rgba(255,194,122,0)');g.fillStyle=rg;g.fillRect(X-S*1.2,Y-S*1.2,S*2.4,S*2.4);
+    g.fillStyle=`rgba(255,194,122,${.12*glow})`;g.beginPath();g.moveTo(X-S*.05,Y);g.lineTo(X+S*.05,Y);g.lineTo(X+S*.45,Y+S);g.lineTo(X-S*.45,Y+S);g.fill();}
+  g.fillStyle='#0b0a0e';g.fillRect(X-S*.012,Y,S*.024,S);g.fillRect(X-S*.05,Y-S*.06,S*.1,S*.07);
+  g.fillStyle=on?C.amber:'#2a2830';g.fillRect(X-S*.035,Y-S*.01,S*.07,S*.03);
+}
+function person(g,w,h,x,y,s,col,o={}){
+  const X=x*w,Y=y*h,S=s*h;g.save();if(o.blur)g.filter=`blur(${o.blur*w/1000}px)`;g.globalAlpha=o.a??1;
+  g.fillStyle=col;g.beginPath();g.roundRect(X-S*.13,Y-S*.78,S*.26,S*.5,S*.06);g.fill();
+  g.fillStyle=o.legs||'#1c1a20';g.fillRect(X-S*.1,Y-S*.3,S*.08,S*.3);g.fillRect(X+S*.02,Y-S*.3,S*.08,S*.3);
+  g.fillStyle=o.hair||'#141216';g.beginPath();g.arc(X,Y-S*.88,S*.1,0,7);g.fill();
+  if(o.paper){g.fillStyle=C.red;g.save();g.translate(X+S*.16,Y-S*.45);g.rotate(.4);g.fillRect(-S*.04,-S*.03,S*.08,S*.06);g.restore();}
+  if(o.ring){g.strokeStyle=o.ring;g.lineWidth=Math.max(1.5,w/500);g.setLineDash([4,4]);g.beginPath();g.ellipse(X,Y-S*.45,S*.3,S*.62,0,0,7);g.stroke();g.setLineDash([]);}
+  g.restore();
+}
+function paper(g,w,h,x,y,s,r=.5){g.save();g.translate(x*w,y*h);g.rotate(r);g.fillStyle=C.red;g.beginPath();g.moveTo(-s*w,-s*w*.6);g.lineTo(s*w,-s*w*.8);g.lineTo(s*w*.8,s*w*.7);g.lineTo(-s*w*.9,s*w*.5);g.fill();g.restore();}
+function bench(g,w,h,x,y,s){g.fillStyle='#2a1f1c';g.fillRect((x-s)*w,y*h,s*2*w,s*.18*w);g.fillRect((x-s)*w,(y-.06)*h,s*2*w,s*.08*w);g.fillRect((x-s*.9)*w,y*h,s*.1*w,.05*h);g.fillRect((x+s*.8)*w,y*h,s*.1*w,.05*h);}
+function tree(g,w,h,x,y,s,mode){g.fillStyle='#1a1316';g.fillRect((x-.006)*w,(y-s)*h,.012*w,s*h);g.fillStyle=mode==='night'?'#121a1a':'#3b3a2c';g.beginPath();g.ellipse(x*w,(y-s)*h,s*.5*w*.6,s*.45*h,0,0,7);g.fill();}
+function mailbox(g,w,h,x,y,s){g.fillStyle='#a8302a';g.beginPath();g.roundRect((x-s*.3)*w,(y-s)*h,s*.6*w,s*h,[s*.3*w,s*.3*w,0,0]);g.fill();}
+function cat(g,w,h,x,y,s){g.fillStyle='#1a1614';g.beginPath();g.ellipse(x*w,y*h,s*w,s*.5*w,0,0,7);g.fill();g.beginPath();g.arc((x+s*.9)*w,(y-s*.35)*h,s*.4*w,0,7);g.fill();}
+function dog(g,w,h,x,y,s){g.fillStyle='#8a6d52';g.beginPath();g.ellipse(x*w,y*h,s*w,s*.55*w,0,0,7);g.fill();g.beginPath();g.arc((x)*w,(y-s*.9)*h,s*.55*w,0,7);g.fill();g.fillStyle='#111';g.beginPath();g.arc((x-s*.2)*w,(y-s*.95)*h,s*.07*w,0,7);g.arc((x+s*.2)*w,(y-s*.95)*h,s*.07*w,0,7);g.fill();g.fillRect((x-s*.6)*w,y*h,s*.2*w,s*.8*w);g.fillRect((x+s*.4)*w,y*h,s*.2*w,s*.8*w);}
+function bike(g,w,h,x,y,s,blur){g.save();if(blur)g.filter=`blur(${blur*w/1000}px)`;g.strokeStyle='#222';g.lineWidth=s*w*.06;for(const dx of [-.5,.5]){g.beginPath();g.arc((x+dx*s)*w,y*h,s*.35*w,0,7);g.stroke();}g.beginPath();g.moveTo((x-.5*s)*w,y*h);g.lineTo(x*w,(y-.08)*h);g.lineTo((x+.5*s)*w,y*h);g.stroke();g.restore();}
+function grain(g,w,h,a=.06){const n=Math.floor(w*h/140);g.fillStyle=`rgba(255,255,255,${a})`;let s=7;for(let i=0;i<n;i++){s=(s*9301+49297)%233280;const r=s/233280;s=(s*9301+49297)%233280;g.fillRect(r*w,(s/233280)*h,1,1);}}
+function vignette(g,w,h,k=.55){const rg=g.createRadialGradient(w/2,h/2,h*.3,w/2,h/2,w*.7);rg.addColorStop(0,'rgba(0,0,0,0)');rg.addColorStop(1,`rgba(0,0,0,${k})`);g.fillStyle=rg;g.fillRect(0,0,w,h);}
+function label(g,w,h,txt,x,y,col='rgba(255,255,255,.75)'){g.font=`${Math.max(10,w/70)}px "JetBrains Mono",monospace`;g.fillStyle=col;g.fillText(txt,x*w,y*h);}
+function arrow(g,w,h,x1,y1,x2,y2,col){g.strokeStyle=col;g.fillStyle=col;g.lineWidth=Math.max(1.5,w/450);g.setLineDash([6,5]);g.beginPath();g.moveTo(x1*w,y1*h);g.lineTo(x2*w,y2*h);g.stroke();g.setLineDash([]);const a=Math.atan2((y2-y1)*h,(x2-x1)*w),L=w/70;g.beginPath();g.moveTo(x2*w,y2*h);g.lineTo(x2*w-L*Math.cos(a-.4),y2*h-L*Math.sin(a-.4));g.lineTo(x2*w-L*Math.cos(a+.4),y2*h-L*Math.sin(a+.4));g.fill();}
+function corner(g,w,h,mode,horizon=.62){sky(g,w,h,mode);buildings(g,w,h,horizon,mode);ground(g,w,h,horizon,mode);tram(g,w,h,horizon+.12);}
+
+const D = {
+ r1(g,w,h){corner(g,w,h,'dusk');tree(g,w,h,.24,.74,.3,'dusk');bench(g,w,h,.24,.74,.06);mailbox(g,w,h,.62,.78,.08);lamp(g,w,h,.74,.36,.42,false);
+   [[.42,.8,.13],[.52,.77,.11],[.88,.82,.14],[.1,.85,.15]].forEach(([x,y,s])=>person(g,w,h,x,y,s,'#2b2530'));label(g,w,h,'R1  WIDE · DUSK',.03,.07);},
+ r2(g,w,h){g.fillStyle='#58565c';g.fillRect(0,0,w,h);[[.22,1],[.5,.85],[.78,1]].forEach(([x],i)=>{person(g,w,h,x,.9,.7,C.coat,{paper:i<2,legs:'#e9e6e0',hair:'#0e0d10'});});
+   label(g,w,h,'FRONT',.18,.97);label(g,w,h,'3/4',.48,.97);label(g,w,h,'BACK',.75,.97);label(g,w,h,'R2  CHARACTER SHEET',.03,.07);},
+ r3(g,w,h){corner(g,w,h,'night');tree(g,w,h,.24,.74,.3,'night');bench(g,w,h,.24,.74,.06);mailbox(g,w,h,.62,.78,.08);lamp(g,w,h,.74,.36,.42,true);
+   g.fillStyle='rgba(255,194,122,.08)';g.fillRect(.5*w,.82*h,.5*w,.18*h);label(g,w,h,'R3  WIDE · NIGHT',.03,.07);},
+ k01(g,w,h){sky(g,w,h,'black');ground(g,w,h,.85,'black');lamp(g,w,h,.5,.32,.55,true,.8);label(g,w,h,'K01  0:00  *click*',.03,.07);},
+ k02(g,w,h){corner(g,w,h,'dusk',.5);tree(g,w,h,.2,.62,.18,'dusk');lamp(g,w,h,.7,.32,.26,false);
+   for(let i=0;i<14;i++)person(g,w,h,.08+((i*37)%90)/100,.6+((i*13)%30)/100,.06,'#2b2530');
+   paper(g,w,h,.36,.3,.018,.7);arrow(g,w,h,.26,.4,.34,.31,'rgba(224,64,47,.7)');label(g,w,h,'K02  0:05  HIGH WIDE',.03,.07);},
+ k03(g,w,h){corner(g,w,h,'dusk',.55);g.save();g.filter=`blur(${w/180}px)`;buildings(g,w,h,.55,'dusk');g.restore();
+   person(g,w,h,.48,.98,.62,C.coat,{legs:'#e9e6e0'});paper(g,w,h,.6,.93,.02,.2);label(g,w,h,'K03  0:20  MEDIUM · TRACK →',.03,.07);
+   arrow(g,w,h,.7,.5,.85,.5,'rgba(255,255,255,.6)');},
+ k04(g,w,h){corner(g,w,h,'dusk',.55);person(g,w,h,.36,1.05,.8,C.coat,{blur:9,legs:'#e9e6e0',paper:true});
+   bike(g,w,h,.62,.9,.18);person(g,w,h,.62,.86,.5,C.yellow,{ring:'rgba(240,166,90,.9)'});
+   label(g,w,h,'FOCUS',.71,.3,C.amber);arrow(g,w,h,.42,.42,.56,.42,C.amber);label(g,w,h,'K04  0:50  HANDOFF ①',.03,.07);},
+ k05(g,w,h){corner(g,w,h,'dusk',.6);tree(g,w,h,.6,.72,.3,'dusk');bench(g,w,h,.6,.72,.07);person(g,w,h,.6,.72,.22,'#4a3b30',{ring:'rgba(240,166,90,.9)'});
+   g.fillStyle='#111';g.fillRect(.86*w,.2*h,.04*w,.18*h);g.fillStyle=C.red;g.beginPath();g.arc(.88*w,.25*h,.012*w,0,7);g.fill();
+   person(g,w,h,.2,1.1,.85,C.yellow,{blur:12});label(g,w,h,'K05  1:00  RACK FOCUS',.03,.07);},
+ k06(g,w,h){corner(g,w,h,'dusk',.45);g.save();g.filter=`blur(${w/150}px)`;buildings(g,w,h,.45,'dusk');g.restore();
+   g.fillStyle='#232028';g.fillRect(.66*w,0,.06*w,.75*h);g.fillRect(.76*w,0,.06*w,.7*h);g.strokeStyle='#c33';g.lineWidth=w/400;g.beginPath();g.moveTo(.72*w,.35*h);g.quadraticCurveTo(.6*w,.5*h,.5*w,.62*h);g.stroke();
+   dog(g,w,h,.46,.8,.07);label(g,w,h,'K06  1:40  GROUND LEVEL',.03,.07);},
+ k07(g,w,h){corner(g,w,h,'night');lamp(g,w,h,.74,.36,.42,true,.5);
+   [[.15,.82],[.3,.78],[.45,.86],[.58,.8],[.88,.84]].forEach(([x,y],i)=>person(g,w,h,x,y-(i%2)*.03,.16,'#2a2f45'));
+   g.fillStyle='rgba(255,255,255,.35)';for(let i=0;i<60;i++)g.fillRect(((i*53)%100)/100*w,(.3+((i*29)%50)/100)*h,1.5,1.5);
+   g.fillStyle='#222';g.beginPath();g.ellipse(.4*w,.4*h,.02*w,.008*w,0,0,7);g.fill();
+   label(g,w,h,'K07  2:20  FREEZE',.03,.07);label(g,w,h,'⟡ flicker',.77,.3,C.amber);},
+ k08(g,w,h){corner(g,w,h,'night',.6);g.save();g.filter=`blur(${w/160}px)`;for(let i=0;i<6;i++)person(g,w,h,.1+i*.16,.85,.2,'#2a2f45');g.restore();
+   person(g,w,h,.5,1.15,.95,'#4a5a3a',{legs:'#222'});g.strokeStyle='rgba(255,255,255,.2)';g.lineWidth=1;g.beginPath();g.moveTo(w/2,0);g.lineTo(w/2,h);g.stroke();
+   label(g,w,h,'K08  2:30  ×8–12  ONE PER BEAT',.03,.07);},
+ k09(g,w,h){corner(g,w,h,'night',.55);g.save();g.filter=`blur(${w/200}px)`;person(g,w,h,.8,.66,.12,C.coat,{legs:'#e9e6e0',paper:true});g.restore();
+   label(g,w,h,'her',.82,.47,'rgba(224,64,47,.85)');lamp(g,w,h,.42,.1,.5,true,.8);bench(g,w,h,.36,.86,.14);person(g,w,h,.32,.92,.42,'#4a3b30');cat(g,w,h,.5,.95,.025);
+   label(g,w,h,'K09  3:00  FG SHARP / BG SOFT',.03,.07);},
+ k10(g,w,h){g.fillStyle='#10131e';g.fillRect(0,0,w,h);g.strokeStyle='rgba(255,255,255,.08)';g.lineWidth=w/80;g.beginPath();g.moveTo(0,.62*h);g.lineTo(w,.4*h);g.stroke();
+   const rg=g.createRadialGradient(.7*w,.3*h,0,.7*w,.3*h,.2*h);rg.addColorStop(0,'rgba(255,194,122,.45)');rg.addColorStop(1,'rgba(255,194,122,0)');g.fillStyle=rg;g.fillRect(0,0,w,h);
+   const paths=[[[.05,.2],[.4,.5],[.9,.6]],[[.1,.9],[.5,.45],[.7,.1]],[[.95,.85],[.55,.6],[.2,.4]],[[.3,.05],[.35,.6],[.6,.95]],[[.8,.15],[.45,.35],[.05,.7]]];
+   paths.forEach((p,i)=>{g.strokeStyle=i===0?'rgba(224,64,47,.8)':'rgba(170,200,255,.45)';g.lineWidth=w/350;g.beginPath();g.moveTo(p[0][0]*w,p[0][1]*h);g.quadraticCurveTo(p[1][0]*w,p[1][1]*h,p[2][0]*w,p[2][1]*h);g.stroke();
+     g.fillStyle='#fff';g.beginPath();g.arc(p[2][0]*w,p[2][1]*h,w/220,0,7);g.fill();});
+   label(g,w,h,'K10  3:15  TOP-DOWN · TRAILS',.03,.07);},
+ k11(g,w,h){sky(g,w,h,'black');ground(g,w,h,.85,'black');lamp(g,w,h,.5,.32,.55,true,.12);label(g,w,h,'K11  3:30  off',.03,.07);},
+};
+
+function render(){
+  document.querySelectorAll('canvas[data-d]').forEach(cv=>{
+    const r=cv.getBoundingClientRect(),dpr=Math.min(2,window.devicePixelRatio||1);
+    const w=Math.round(r.width*dpr),h=Math.round(r.width*9/16*dpr);if(!w)return;cv.width=w;cv.height=h;
+    const g=cv.getContext('2d');D[cv.dataset.d](g,w,h);grain(g,w,h);vignette(g,w,h);
+  });
+}
+FRAMES.forEach((f,i)=>{
+  const el=document.createElement('article');el.className='frame';
+  const full=f.p+', '+STYLE;
+  el.innerHTML=`<div class="tc"><b>${f.tc}</b><span class="tag ${f.tag}">${f.tag==='ref'?'参考':'关键帧'}</span></div>
+  <div class="body"><canvas data-d="${f.draw}" aria-label="${f.title} 构图草图"></canvas>
+  <h3>${f.title}</h3><p class="zh">${f.zh}</p>
+  <div class="prompt"><code id="p${i}"></code><button type="button" id="b${i}">复制</button></div>
+  <div class="use">用途：<b>${f.use}</b></div></div>`;
+  document.getElementById(f.sec).appendChild(el);
+  el.querySelector('code').textContent=full;
+  const btn=el.querySelector('button');
+  btn.addEventListener('click',()=>{
+    const done=()=>{btn.textContent='已复制';setTimeout(()=>btn.textContent='复制',1400);};
+    const sel=()=>{const rg=document.createRange();rg.selectNodeContents(el.querySelector('code'));const s=getSelection();s.removeAllRanges();s.addRange(rg);btn.textContent='已选中';};
+    try{navigator.clipboard.writeText(full).then(done,sel);}catch(e){sel();}
+  });
+});
+let t;window.addEventListener('resize',()=>{clearTimeout(t);t=setTimeout(render,150);});
+(document.fonts?document.fonts.ready:Promise.resolve()).then(render);render();
+</script>

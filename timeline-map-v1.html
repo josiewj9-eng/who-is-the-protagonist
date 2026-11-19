@@ -1,0 +1,932 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Town Day Routes</title>
+<style>
+  :root { --paper:#f6f1ec; --ink:#3e3550; --mute:#7c7290; --line:#d9cfe0; --hi:#c0587a; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--paper); color:var(--ink); font:14px/1.6 -apple-system, "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", sans-serif; }
+  .wrap { display:grid; grid-template-columns:minmax(0, 1fr) 400px; gap:24px; padding:24px 24px 0; max-width:1560px; margin:0 auto; }
+  @media (max-width:1100px){ .wrap { grid-template-columns:1fr; padding:16px 16px 0; } }
+  .map { background:#fffdfa; border:1px solid var(--line); border-radius:14px; padding:10px; position:relative; align-self:start; position:sticky; top:12px; }
+  @media (max-width:1100px){ .map { position:relative; top:0; } }
+  .map svg { width:100%; height:auto; display:block; }
+  h1 { font-size:21px; font-weight:600; margin:0 0 4px; }
+  h2 { font-size:15px; font-weight:600; margin:22px 0 8px; padding-bottom:4px; border-bottom:1px solid var(--line); }
+  .sub { color:var(--mute); margin:0 0 6px; font-size:13px; }
+  .note { font-size:12px; color:var(--mute); }
+  ol, ul { margin:6px 0; padding-left:20px; } li { margin:3px 0; }
+  .clock { display:flex; align-items:baseline; gap:10px; margin:12px 0 4px; }
+  .clock .t { font:600 34px/1 ui-monospace, "SF Mono", Menlo, monospace; letter-spacing:.02em; font-variant-numeric:tabular-nums; }
+  .clock .band { color:var(--mute); }
+  .ctl { display:flex; gap:8px; align-items:center; }
+  .ctl input[type=range] { flex:1; accent-color:var(--hi); }
+  button { font:inherit; font-size:12px; border:1px solid var(--line); background:#fffdfa; color:var(--ink); border-radius:14px; padding:3px 10px; cursor:pointer; }
+  button:hover { border-color:#b9a9cc; }
+  button.on { background:var(--ink); color:#fff; border-color:var(--ink); }
+  .bands { display:flex; flex-wrap:wrap; gap:5px; margin:8px 0 0; }
+  .who { display:flex; flex-wrap:wrap; gap:5px; margin:6px 0; }
+  .who button { display:inline-flex; align-items:center; gap:5px; padding:2px 9px 2px 5px; }
+  .dot { width:11px; height:11px; border-radius:50%; display:inline-block; flex:none; border:1.5px solid rgba(255,255,255,.9); box-shadow:0 0 0 1px rgba(60,50,80,.2); }
+  .now { list-style:none; padding:0; margin:4px 0; font-size:13px; }
+  .now li { display:grid; grid-template-columns:14px 64px 1fr; gap:6px; align-items:start; padding:2px 0; border-bottom:1px dashed #ece4ee; cursor:pointer; }
+  .now li .dot { margin-top:4px; }
+  .now li b { font-weight:600; }
+  .now li .w { color:var(--mute); }
+  .now li.mv .w::before { content:'→ '; color:var(--hi); }
+  .ot { display:inline-block; font-size:10px; padding:0 5px; border-radius:7px; margin-left:4px; vertical-align:1px; }
+  .ot.c { background:#dbe7f5; color:#40608a; } .ot.w { background:#3e3550; color:#fff; } .ot.h { background:#f6dce4; color:#8a4a62; }
+  .card { background:#fffdfa; border:1px solid var(--line); border-radius:10px; padding:10px 12px; margin-top:8px; }
+  .card h3 { margin:0 0 2px; font-size:15px; display:flex; align-items:center; gap:6px; }
+  .card .meta { color:var(--mute); font-size:12px; margin-bottom:6px; }
+  table.sch { width:100%; border-collapse:collapse; font-size:12.5px; }
+  table.sch td { padding:3px 4px; vertical-align:top; border-top:1px solid #f0e8f0; }
+  table.sch td:first-child { font-family:ui-monospace, Menlo, monospace; white-space:nowrap; color:var(--mute); width:44px; }
+  table.sch td:nth-child(2) { white-space:nowrap; font-weight:600; width:86px; }
+  table.sch tr.cur td { background:#fbeef3; }
+  table.sch tr { cursor:pointer; }
+  .ev { list-style:none; padding:0; margin:4px 0; font-size:13px; }
+  .ev li { padding:3px 0 3px 8px; border-left:3px solid var(--line); margin:4px 0; cursor:pointer; }
+  .ev li.hot { border-left-color:var(--hi); background:#fbeef3; }
+  .ev li .tm { font-family:ui-monospace, Menlo, monospace; color:var(--hi); margin-right:6px; }
+  .ev li .vw { color:var(--mute); font-size:12px; }
+  .fb li b { color:#8a5a78; font-weight:600; }
+  .gantt { max-width:1560px; margin:24px auto 40px; padding:0 24px; }
+  @media (max-width:1100px){ .gantt { padding:0 16px; } }
+  .gbox { background:#fffdfa; border:1px solid var(--line); border-radius:14px; padding:12px; overflow-x:auto; }
+  .gbox svg { display:block; min-width:980px; width:100%; height:auto; cursor:crosshair; }
+  .glg { display:flex; flex-wrap:wrap; gap:14px; font-size:12px; color:var(--mute); margin:8px 2px 0; }
+  .glg span i { display:inline-block; width:18px; height:9px; border-radius:2px; margin-right:5px; vertical-align:-1px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="map">
+    <svg id="m" viewBox="0 0 900 780" role="img" aria-label="小镇一天的角色路线图">
+      <defs>
+        <pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><line x1="0" y1="0" x2="0" y2="6" stroke="#c4b8d6" stroke-width="1"/></pattern>
+        <pattern id="saw" width="8" height="8" patternUnits="userSpaceOnUse"><path d="M0 8 L4 2 L4 8 L8 2" fill="none" stroke="#a69cb8" stroke-width="1"/></pattern>
+        <pattern id="arcade" width="8" height="8" patternUnits="userSpaceOnUse"><rect width="8" height="8" fill="#f3e6d8"/><circle cx="4" cy="4" r="1.2" fill="#d8c2ac"/></pattern>
+        <pattern id="waves" width="22" height="10" patternUnits="userSpaceOnUse"><path d="M0 6 q5.5 -4 11 0 t11 0" fill="none" stroke="#a9c7e6" stroke-width="1"/></pattern>
+        <pattern id="field" width="10" height="10" patternUnits="userSpaceOnUse"><rect width="10" height="10" fill="#efe2c8"/><circle cx="2" cy="3" r=".7" fill="#dccaa8"/><circle cx="7" cy="7" r=".7" fill="#dccaa8"/></pattern>
+        <radialGradient id="beam" cx="0" cy="0.5" r="1"><stop offset="0" stop-color="#fff2b8" stop-opacity=".55"/><stop offset="1" stop-color="#fff2b8" stop-opacity="0"/></radialGradient>
+        <marker id="arr" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M1 1 L8 5 L1 9" fill="none" stroke="#7c7290" stroke-width="1.6"/></marker>
+      </defs>
+      <g id="base" opacity=".78"><g id="L0"></g><g id="L1"></g><g id="L2"></g><g id="L3"></g><g id="L4"></g><g id="L5"></g></g>
+      <rect id="night" x="0" y="0" width="900" height="780" fill="#2a2440" opacity="0" pointer-events="none"/>
+      <g id="R"></g>
+      <g id="L6" opacity=".7"></g>
+      <g id="EVL"></g>
+      <g id="D"></g>
+    </svg>
+  </div>
+
+  <aside class="side">
+    <h1>小镇的一天 · 角色时间路线图 v1</h1>
+    <p class="sub">底图是地图方案 v3（被河抱住的岛）。拖时间轴或点"播放"看每个人在哪；点一个名字只看他/她一天的路线。路上花的时间按真实步行速度算（约 1 m/s）。</p>
+
+    <div class="clock"><span class="t" id="tt">06:30</span><span class="band" id="tb"></span></div>
+    <div class="ctl"><button id="play">▶ 播放</button><input id="ts" type="range" min="0" max="24" step="0.0166667" value="6.5" aria-label="时间"></div>
+    <div class="bands" id="bands"></div>
+
+    <h2>看谁</h2>
+    <div class="who" id="who"></div>
+    <div id="focus"></div>
+
+    <h2>此刻（<span id="tt2"></span>）</h2>
+    <ul class="now" id="now"></ul>
+
+    <h2>隐藏事件（按时间，点一下跳过去）</h2>
+    <ul class="ev" id="evs"></ul>
+
+    <h2>物品链</h2>
+    <ul id="items" style="padding-left:18px"></ul>
+
+    <h2>因为换成 v3 地图，日程改了什么</h2>
+    <ol class="fb" id="chg"></ol>
+
+    <h2>需要你决定的</h2>
+    <ol id="ask"></ol>
+  </aside>
+</div>
+
+<div class="gantt">
+  <h2 style="margin-top:0">全天总表（横轴 0–24 点，点一下跳到那个时间）</h2>
+  <div class="gbox"><svg id="g"></svg></div>
+  <div class="glg">
+    <span><i style="background:#e9e3ee"></i>在家</span>
+    <span><i style="background:#8a7aa0"></i>上班 / 在自己的店（角色色）</span>
+    <span><i style="background:#c9bfd6"></i>在外面（角色色浅）</span>
+    <span><i style="background:#fff;border:1px solid #8a7aa0"></i>路上</span>
+    <span><i style="background:#dbe7f5"></i>便服</span>
+    <span><i style="background:#3e3550"></i>工作服</span>
+    <span><i style="background:#f6dce4"></i>家居 / 睡衣</span>
+    <span><i style="background:#c0587a;width:9px;transform:rotate(45deg);border-radius:1px"></i>隐藏事件</span>
+  </div>
+</div>
+
+<script>
+const NS = 'http://www.w3.org/2000/svg';
+const L = [...Array(7)].map((_, i)=>document.getElementById('L' + i));
+function el(layer, tag, attrs, text){ const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text != null) e.textContent = text; (typeof layer === 'number' ? L[layer] : layer).appendChild(e); return e; }
+const P = (pts) => pts.map((p,i)=>(i ? 'L' : 'M') + p[0] + ' ' + p[1]).join(' ');
+const S = (pts) => { let d = 'M' + pts[0].join(' '); for (let i=1;i<pts.length-1;i++){ const m = [(pts[i][0]+pts[i+1][0])/2, (pts[i][1]+pts[i+1][1])/2]; d += ' Q' + pts[i].join(' ') + ' ' + m.join(' '); } return d + ' L' + pts[pts.length-1].join(' '); };
+let seed = 7; const rnd = () => (seed = seed*16807 % 2147483647) / 2147483647;
+function label(x, y, t, o={}){ el(6, 'text', { x, y, 'text-anchor':o.a || 'middle', 'font-size':o.s || 11, 'font-weight':o.w || 500, fill:o.c || '#3e3550', stroke:'#fffdfa', 'stroke-width':o.halo ?? 3.5, 'paint-order':'stroke', 'letter-spacing':o.ls || 0 }, t); }
+function badge(x, y, t, trap){ el(6, 'circle', { cx:x, cy:y, r:9, fill:trap ? '#c0587a' : '#3e3550', stroke:'#fffdfa', 'stroke-width':2 }); el(6, 'text', { x, y:y+3.6, 'text-anchor':'middle', 'font-size':10, 'font-weight':700, fill:'#fff' }, t); }
+
+/* ---------------- land: mountains, sea, river, levee ---------------- */
+el(0, 'rect', { x:0, y:0, width:900, height:780, fill:'#efe7ee' });
+// mountains on three sides (contours)
+[[-40,-60,330,180],[260,-80,520,170],[-90,180,230,520],[-60,620,420,260],[330,700,480,200],[-120,-40,250,300]].forEach(([x,y,w,h],i)=>{
+  for (let k=0;k<4;k++) el(0, 'ellipse', { cx:x+w/2, cy:y+h/2, rx:w/2 - k*16, ry:h/2 - k*12, fill:['#e4dbec','#ddd2e8','#d5c9e2','#cdc0dc'][k], stroke:'#c4b8d6', 'stroke-width':.8 }); });
+// the sea, with a seam on the horizon
+el(0, 'path', { d:'M715 0 L900 0 L900 780 L715 780 Z', fill:'#c7ddf1' }); el(0, 'path', { d:'M715 0 L900 0 L900 780 L715 780 Z', fill:'url(#waves)', opacity:.7 });
+el(0, 'path', { d:'M640 0 Q690 60 715 110 L715 0 Z', fill:'#c7ddf1' }); el(0, 'path', { d:'M715 690 Q690 740 650 780 L715 780 Z', fill:'#c7ddf1' });
+el(0, 'line', { x1:880, y1:0, x2:880, y2:780, stroke:'#8fa8c8', 'stroke-width':1, 'stroke-dasharray':'2 5' });
+// beaches north and south of the island
+el(0, 'path', { d:'M650 70 Q700 90 715 112 L715 60 Q690 50 650 70 Z', fill:'#f3e4d6' });
+el(0, 'path', { d:'M650 700 Q690 690 715 676 L715 720 Q690 725 650 700 Z', fill:'#f3e4d6' });
+
+const TRUNK = [[30,20],[80,60],[130,95],[190,130]];
+const NORTH = [[190,130],[260,124],[360,117],[470,121],[580,127],[715,132]];
+const SOUTH = [[190,130],[166,180],[158,290],[160,420],[168,555],[212,638],[330,660],[460,662],[590,656],[715,650]];
+// levee: wide grass band on both banks (the island covers its inner half)
+[[TRUNK,92],[NORTH,96],[SOUTH,96]].forEach(([p,w])=>{ el(1, 'path', { d:S(p), fill:'none', stroke:'#c9dfbd', 'stroke-width':w, 'stroke-linecap':'round', 'stroke-linejoin':'round' });
+  el(1, 'path', { d:S(p), fill:'none', stroke:'#b5d0a8', 'stroke-width':w - 2, 'stroke-dasharray':'1 9', 'stroke-linecap':'round', opacity:.8 });
+  el(1, 'path', { d:S(p), fill:'none', stroke:'#e8dfcf', 'stroke-width':w - 44, 'stroke-linecap':'round' }); });
+// the island
+const ISLAND = [...NORTH, [715,648], ...SOUTH.slice(1, -1).reverse()];
+el(1, 'path', { d:P(ISLAND) + ' Z', fill:'#f1e9e3' });
+// water: stone banks, then water, then a softer centre
+[[TRUNK,40],[NORTH,36],[SOUTH,38]].forEach(([p,w])=>{ el(2, 'path', { d:S(p), fill:'none', stroke:'#d8ccc6', 'stroke-width':w + 8, 'stroke-linecap':'round', 'stroke-linejoin':'round' });
+  el(2, 'path', { d:S(p), fill:'none', stroke:'#b3cfea', 'stroke-width':w, 'stroke-linecap':'round', 'stroke-linejoin':'round' });
+  el(2, 'path', { d:S(p), fill:'none', stroke:'#c9def2', 'stroke-width':w*0.45, 'stroke-linecap':'round', 'stroke-linejoin':'round' }); });
+el(2, 'path', { d:'M705 112 L740 112 L740 152 L705 152 Z', fill:'#b3cfea' }); el(2, 'path', { d:'M705 630 L740 630 L740 670 L705 670 Z', fill:'#b3cfea' });
+// steps down to the water and willows along the inner bank
+[[300,140],[540,146],[182,300],[184,480],[380,640],[560,636]].forEach(([x,y])=>{ for (let k=0;k<4;k++) el(2, 'rect', { x:x-6, y:y-3+k*1.6, width:12, height:1, fill:'#c6b8b0' }); });
+[[230,146],[270,143],[330,139],[410,139],[490,142],[620,146],[660,147],[183,210],[180,250],[182,350],[186,450],[186,520],[230,624],[290,640],[430,642],[520,640],[630,634]].forEach(([x,y])=>{ el(3, 'circle', { cx:x, cy:y, r:4.2, fill:'#b9d6a8', stroke:'#9cc08c', 'stroke-width':.8 }); });
+
+/* ---------------- streets: a grid; two cranks where the north and south halves don't line up ---------------- */
+const X = { w:200, aN:305, aS:292, c:445, bN:585, bS:598, e:680 };
+const Y = { n:170, r1:270, arc:385, r2:500, s:600 };
+const ST = [];
+function street(pts, w, kind){ ST.push({ pts, w, kind }); }
+street([[200,160],[200,610]], 14, 'clean');                    // west riverside lane (tram runs here)
+street([[190,170],[700,170]], 14, 'clean');                    // north riverside street
+street([[200,600],[700,600]], 18, 'dirty');                    // south street with the tram
+street([[195,385],[715,385]], 24, 'arcade');                   // the arcade: station → plaza → harbour
+street([[445,150],[445,610]], 26, 'avenue');                   // the avenue: north bridge → plaza → south bridge
+street([[200,270],[680,270]], 14, 'clean'); street([[200,500],[680,500]], 14, 'plain');
+street([[X.aN,170],[X.aN,385]], 14, 'clean'); street([[X.aS,385],[X.aS,600]], 14, 'plain');
+street([[X.bN,170],[X.bN,385]], 14, 'clean'); street([[X.bS,385],[X.bS,600]], 14, 'dirty');
+street([[X.e,170],[X.e,600]], 14, 'plain');
+const STC = { clean:'#fbf8f4', plain:'#f2ede9', dirty:'#ddd5dc', arcade:'url(#arcade)', avenue:'#fbf6ef' };
+ST.forEach(s=>el(3, 'path', { d:P(s.pts), fill:'none', stroke:s.kind === 'dirty' ? '#cfc6d0' : '#e3d9d4', 'stroke-width':s.w + 3, 'stroke-linecap':'square' }));
+ST.forEach(s=>el(3, 'path', { d:P(s.pts), fill:'none', stroke:STC[s.kind], 'stroke-width':s.w, 'stroke-linecap':'square' }));
+// the arcade's roof: a row of columns down both sides
+for (let x=262; x<700; x+=10){ if (Math.abs(x-445) < 68 || x < 296) continue; [373.5, 396.5].forEach(y=>el(3, 'rect', { x:x-1, y:y-1, width:2, height:2, fill:'#c9ae96' })); }
+// the plaza: a big disc of warm stone with a ring of trees and the tower in the middle
+const PZ = { x:445, y:385, r:62 };
+
+/* ---------------- blocks and houses ---------------- */
+const RES = [];                                  // areas no ordinary house may take (special places)
+const res = (x0,y0,x1,y1) => RES.push([x0,y0,x1,y1]);
+function hitsRes(x0,y0,x1,y1){ return RES.some(r=>x0 < r[2] && x1 > r[0] && y0 < r[3] && y1 > r[1]) || circleHit(x0,y0,x1,y1); }
+function circleHit(x0,y0,x1,y1){ const cx = Math.max(x0, Math.min(PZ.x, x1)), cy = Math.max(y0, Math.min(PZ.y, y1)); return Math.hypot(cx-PZ.x, cy-PZ.y) < PZ.r + 6; }
+const north = (y) => y < Y.arc;
+const COL = { home:['#d6e4f4','#f6dce4'], shop:['#c5d8ef','#f2c7d4'], apt:['#c9d3ec','#e9cde0'] };
+function house(x0, y0, x1, y1, kind, face){
+  if (hitsRes(x0,y0,x1,y1)) return false;
+  const nside = north((y0+y1)/2) ? 0 : 1, fill = kind === 'ware' ? '#ddd8e4' : COL[kind][nside], stroke = kind === 'ware' ? '#a69cb8' : (nside ? '#d3a2b4' : '#9db5d6');
+  el(4, 'rect', { x:x0, y:y0, width:x1-x0, height:y1-y0, fill, stroke, 'stroke-width':1, rx:1 });
+  const horiz = face === 'n' || face === 's';
+  if (kind === 'home'){ // a gable ridge across the roof
+    if (horiz) el(4, 'line', { x1:x0+2, y1:(y0+y1)/2, x2:x1-2, y2:(y0+y1)/2, stroke, 'stroke-width':1 }); else el(4, 'line', { x1:(x0+x1)/2, y1:y0+2, x2:(x0+x1)/2, y2:y1-2, stroke, 'stroke-width':1 }); }
+  if (kind === 'shop'){ // a deep machiya: a short ridge at the back, a coloured awning on the street side
+    const aw = nside ? '#e590a8' : '#8fb0dc';
+    if (face === 'n') el(4, 'rect', { x:x0+1, y:y0-3, width:x1-x0-2, height:3, fill:aw });
+    if (face === 's') el(4, 'rect', { x:x0+1, y:y1, width:x1-x0-2, height:3, fill:aw });
+    if (face === 'w') el(4, 'rect', { x:x0-3, y:y0+1, width:3, height:y1-y0-2, fill:aw });
+    if (face === 'e') el(4, 'rect', { x:x1, y:y0+1, width:3, height:y1-y0-2, fill:aw }); }
+  if (kind === 'ware') el(4, 'rect', { x:x0+1, y:y0+1, width:x1-x0-2, height:y1-y0-2, fill:'url(#saw)' });
+  return true;
+}
+// fill one block: lots along each edge facing the street, back gardens in the middle, a little lane through it
+function block(x0, y0, x1, y1, o={}){
+  const d = o.depth || 26, k = o.kind || 'home', g = o.gap ?? 3;
+  el(3, 'rect', { x:x0, y:y0, width:x1-x0, height:y1-y0, fill:o.ground || '#e9e3d8', rx:2 });
+  if (o.garden !== false) el(3, 'rect', { x:x0+d+2, y:y0+d+2, width:Math.max(0, x1-x0-2*d-4), height:Math.max(0, y1-y0-2*d-4), fill:'#dcebd2', rx:3 });
+  const fw = () => o.fr ? o.fr[Math.floor(rnd()*o.fr.length)] : [20,22,24,26][Math.floor(rnd()*4)];
+  const kindAt = (face) => (o.kinds && o.kinds[face]) || k;
+  let x = x0 + 1; while (x < x1 - 12){ const w = Math.min(fw(), x1 - 1 - x); if (w < 12) break; house(x, y0+1, x+w, y0+d, kindAt('n'), 'n'); x += w + g; }
+  x = x0 + 1; while (x < x1 - 12){ const w = Math.min(fw(), x1 - 1 - x); if (w < 12) break; house(x, y1-d, x+w, y1-1, kindAt('s'), 's'); x += w + g; }
+  let y = y0 + d + g + 1; while (y < y1 - d - 12){ const w = Math.min(fw(), y1 - d - g - 1 - y); if (w < 12) break; house(x0+1, y, x0+d, y+w, kindAt('w'), 'w'); y += w + g; }
+  y = y0 + d + g + 1; while (y < y1 - d - 12){ const w = Math.min(fw(), y1 - d - g - 1 - y); if (w < 12) break; house(x1-d, y, x1-1, y+w, kindAt('e'), 'e'); y += w + g; }
+  if (o.lane){ const [ax, ay, bx, by, cx, cy] = o.lane; el(4, 'path', { d:P(cx == null ? [[ax,ay],[bx,by]] : [[ax,ay],[bx,by],[cx,cy]]), fill:'none', stroke:'#efe8e2', 'stroke-width':6, 'stroke-linecap':'square' }); }
+  if (o.trees) o.trees.forEach(([tx,ty])=>el(4, 'circle', { cx:tx, cy:ty, r:3.5, fill:'#bcd8b0', stroke:'#9cc08c', 'stroke-width':.7 }));
+}
+const half = (k) => ST.find(s=>s.pts[0][1] === s.pts[1][1] && s.pts[0][1] === k);
+
+// ---- special places first (they reserve their ground)
+// A the station and its square, at the west end of the arcade
+res(208,330,292,438);
+el(4, 'rect', { x:212, y:350, width:30, height:70, fill:'#fffdf8', stroke:'#b8aab8', 'stroke-width':1.2, rx:2 });
+el(4, 'rect', { x:242, y:338, width:48, height:94, fill:'#f6efe4', stroke:'#e0d4c4', 'stroke-width':1, rx:4 });
+el(4, 'ellipse', { cx:266, cy:385, rx:12, ry:22, fill:'#dcebd2', stroke:'#b9d6a8' });
+el(4, 'rect', { x:216, y:340, width:9, height:9, fill:'#fffdf8', stroke:'#8a7aa0', 'stroke-width':1.4 });            // the little clock on the station
+// C the tower
+el(5, 'rect', { x:PZ.x-9, y:PZ.y-9, width:18, height:18, fill:'#ffffff', stroke:'#6f6290', 'stroke-width':2 });
+el(5, 'circle', { cx:PZ.x, cy:PZ.y, r:4, fill:'#6f6290' });
+// D the town hall, facing the plaza from the north-east
+res(462,282,574,322); el(4, 'path', { d:'M466 284 L570 284 L570 318 L530 318 L530 330 L506 330 L506 318 L466 318 Z', fill:'#fffdf8', stroke:'#b8aab8', 'stroke-width':1.2 });
+// E the school: an L-shaped building and a sand ground
+res(593,178,676,262); el(4, 'rect', { x:596, y:180, width:78, height:18, fill:'#fffdf8', stroke:'#b8aab8', 'stroke-width':1.2 }); el(4, 'rect', { x:596, y:198, width:18, height:60, fill:'#fffdf8', stroke:'#b8aab8', 'stroke-width':1.2 });
+el(4, 'rect', { x:618, y:202, width:56, height:56, fill:'url(#field)', stroke:'#dccaa8', rx:3 }); el(4, 'ellipse', { cx:646, cy:230, rx:20, ry:17, fill:'none', stroke:'#fffaf0', 'stroke-width':1.5 });
+// G the shrine on a little hill in the north-west corner, a torii at the street, stairs up
+res(208,178,297,262);
+for (let k=0;k<4;k++) el(4, 'ellipse', { cx:252, cy:220, rx:40-k*9, ry:36-k*8, fill:['#d9e8cf','#cfe2c2','#c5dbb6','#bcd3ab'][k], stroke:'#aac79a', 'stroke-width':.7 });
+el(4, 'rect', { x:242, y:208, width:20, height:16, fill:'#ef9e93', stroke:'#c76e6a', 'stroke-width':1 });
+for (let k=0;k<6;k++) el(4, 'rect', { x:248, y:228+k*3.4, width:8, height:2, fill:'#e6dccf' });
+el(4, 'path', { d:'M244 252 L260 252 M246 252 L246 258 M258 252 L258 258', stroke:'#d8605c', 'stroke-width':2, fill:'none' });
+// F the clinic on the north street, H the empty house at the end of a dead-end lane
+res(452,178,505,206); el(4, 'rect', { x:454, y:180, width:48, height:24, fill:'#fffdf8', stroke:'#b8aab8', 'stroke-width':1.2, rx:1 });
+el(4, 'path', { d:'M476 187 h4 v4 h4 v4 h-4 v4 h-4 v-4 h-4 v-4 h4 Z', fill:'#7ccfb8' });
+// N the park in the south-west, P the convenience store, M the apartments, L the harbour sheds and fish market
+res(300,508,437,592); el(4, 'rect', { x:302, y:509, width:133, height:82, fill:'#d4e6cc', stroke:'#b9d6a8', rx:4 });
+el(4, 'path', { d:'M302 560 Q340 548 368 560 T435 552', fill:'none', stroke:'#efe6dc', 'stroke-width':4 });             // a path across the park
+el(4, 'ellipse', { cx:344, cy:530, rx:22, ry:12, fill:'#c9def2', stroke:'#a9c7e6' });
+el(4, 'rect', { x:396, y:566, width:24, height:16, fill:'#efe2c8', stroke:'#dccaa8', rx:2 });                             // the sandpit and swings
+el(4, 'path', { d:'M398 520 h22 M400 520 v12 M418 520 v12', stroke:'#e590a8', 'stroke-width':2, fill:'none' });
+[[312,520],[318,580],[370,582],[384,522],[424,540],[312,548],[360,512]].forEach(([x,y])=>el(4, 'circle', { cx:x, cy:y, r:5, fill:'#bcd8b0', stroke:'#9cc08c' }));
+res(256,534,281,557);                                                                                                     // the bar's lot
+res(456,508,500,534); el(4, 'rect', { x:458, y:510, width:40, height:22, fill:'#fffdf8', stroke:'#b8aab8', 'stroke-width':1.2 }); el(4, 'rect', { x:458, y:510, width:40, height:4, fill:'#f39ab8' });
+res(606,508,672,592); el(4, 'rect', { x:610, y:512, width:60, height:20, fill:'#e9cde0', stroke:'#c79ab4', 'stroke-width':1.2 }); el(4, 'rect', { x:610, y:556, width:60, height:20, fill:'#e9cde0', stroke:'#c79ab4', 'stroke-width':1.2 });
+[0,1].forEach(i=>{ for (let k=0;k<6;k++) el(4, 'line', { x1:612+k*10, y1:514+i*44, x2:612+k*10, y2:530+i*44, stroke:'#d8b4ca', 'stroke-width':.8 }); });
+el(4, 'circle', { cx:663, cy:519, r:3.5, fill:'#fffdf8', stroke:'#a69cb8' });                 // the water tank on the roof
+[[688,190,24,60],[688,262,24,40],[688,420,24,50],[688,480,24,60],[688,548,24,44]].forEach(([x,y,w,h])=>{ el(4, 'rect', { x, y, width:w, height:h, fill:'#ddd8e4', stroke:'#a69cb8' }); el(4, 'rect', { x:x+1, y:y+1, width:w-2, height:h-2, fill:'url(#saw)' }); });
+[[690,318],[690,336],[690,354]].forEach(([x,y],i)=>{ el(4, 'rect', { x, y, width:20, height:12, fill:'#fffdf8', stroke:'#c4b8d0' }); for (let k=0;k<5;k++) el(4, 'rect', { x:x+k*4, y, width:2, height:12, fill:i%2 ? '#f39ab8' : '#8fb0dc', opacity:.8 }); });
+
+// ---- the ordinary blocks: north of the arcade is blue, south is pink; shops face the arcade and the avenue
+const B = (xa, ya, xb, yb) => [xa + 10, ya + 10, xb - 10, yb - 10];
+block(...B(X.w,  Y.n,  X.aN, Y.r1), { kind:'home' });
+block(...B(X.aN, Y.n,  X.c,  Y.r1), { kind:'home', lane:[375,180,375,232,362,232], trees:[[352,214],[402,226]] });
+block(...B(X.c,  Y.n,  X.bN, Y.r1), { kind:'home', kinds:{ w:'shop' } });
+block(...B(X.bN, Y.n,  X.e,  Y.r1), { kind:'home' });
+block(...B(X.w,  Y.r1, X.aN, Y.arc), { kind:'home', kinds:{ s:'shop' } });
+block(...B(X.aN, Y.r1, X.c,  Y.arc), { kind:'home', kinds:{ s:'shop', e:'shop' }, lane:[320,330,370,330] });
+block(...B(X.c,  Y.r1, X.bN, Y.arc), { kind:'home', kinds:{ s:'shop', w:'shop' } });
+block(...B(X.bN, Y.r1, X.e,  Y.arc), { kind:'home', kinds:{ s:'shop' }, lane:[632,280,632,330,618,330] });
+block(...B(X.w,  Y.arc, X.aS, Y.r2), { kind:'home', kinds:{ n:'shop' } });
+block(...B(X.aS, Y.arc, X.c,  Y.r2), { kind:'home', kinds:{ n:'shop', e:'shop' }, lane:[300,446,350,446,350,470] });
+block(...B(X.c,  Y.arc, X.bS, Y.r2), { kind:'home', kinds:{ n:'shop', w:'shop' } });
+block(...B(X.bS, Y.arc, X.e,  Y.r2), { kind:'home', kinds:{ n:'shop' } });
+block(...B(X.w,  Y.r2, X.aS, Y.s), { kind:'home', lane:[238,590,238,546,256,546], ground:'#e2dad6', garden:false });
+block(...B(X.aS, Y.r2, X.c,  Y.s), { kind:'home' });
+block(...B(X.c,  Y.r2, X.bS, Y.s), { kind:'home', kinds:{ w:'shop' }, ground:'#e2dad6', garden:false });
+block(...B(X.bS, Y.r2, X.e,  Y.s), { kind:'home' });
+
+
+// the plaza on top of everything around it: a big disc of warm stone, rings in the paving, a ring of trees, the tower in the middle
+el(4, 'circle', { cx:PZ.x, cy:PZ.y, r:PZ.r + 4, fill:'#e3d9d4' }); el(4, 'circle', { cx:PZ.x, cy:PZ.y, r:PZ.r, fill:'#fbf4ea' });
+for (let k=1;k<=4;k++) el(4, 'circle', { cx:PZ.x, cy:PZ.y, r:k*13, fill:'none', stroke:'#eedfcb', 'stroke-width':1.2 });
+[[0,1],[1,0]].forEach(([a,b])=>el(4, 'line', { x1:PZ.x - a*PZ.r, y1:PZ.y - b*PZ.r, x2:PZ.x + a*PZ.r, y2:PZ.y + b*PZ.r, stroke:'#eedfcb', 'stroke-width':1.2 }));
+for (let i=0;i<16;i++){ const a = i/16*Math.PI*2 + Math.PI/16; el(4, 'circle', { cx:PZ.x + Math.cos(a)*52, cy:PZ.y + Math.sin(a)*52, r:4.5, fill:'#bcd8b0', stroke:'#9cc08c', 'stroke-width':.8 }); }
+[[0,-36],[0,36],[-36,0],[36,0]].forEach(([dx,dy])=>el(4, 'rect', { x:PZ.x+dx-5, y:PZ.y+dy-2, width:10, height:4, fill:'#c8b8d8', rx:1 }));
+el(4, 'circle', { cx:PZ.x, cy:PZ.y, r:17, fill:'#cfe1f2', stroke:'#a9c7e6' });
+// the empty house at the end of its dead-end lane, never lit; the bar at the end of the back alley by the tram
+el(4, 'rect', { x:350, y:224, width:20, height:18, fill:'#d4cfd2', stroke:'#8a8090', 'stroke-width':1.2, 'stroke-dasharray':'3 2' });
+el(4, 'rect', { x:257, y:536, width:22, height:18, fill:'#b89ab8', stroke:'#7a5a7a', 'stroke-width':1.2 });
+
+/* ---------------- what makes it a town you can't leave ---------------- */
+// bridges: every way out crosses water
+const bridge = (x, y, w, h, broken) => { if (!broken){ el(5, 'rect', { x, y, width:w, height:h, fill:'#f4ece6', stroke:'#b8aab8', 'stroke-width':1.2 }); return; }
+  const v = h > w; if (v){ el(5, 'rect', { x, y, width:w, height:h*0.38, fill:'#f4ece6', stroke:'#b8aab8', 'stroke-width':1.2 }); el(5, 'rect', { x, y:y+h*0.62, width:w, height:h*0.38, fill:'#f4ece6', stroke:'#b8aab8', 'stroke-width':1.2 }); } };
+bridge(140, 375, 46, 20); bridge(434, 96, 22, 58); bridge(434, 630, 22, 64, true); bridge(593, 630, 10, 52);
+el(5, 'rect', { x:705, y:292, width:80, height:10, fill:'#e6d8c8', stroke:'#b8a08c' });                    // the ferry pier
+el(5, 'path', { d:'M715 205 L815 188', stroke:'#d8ccc6', 'stroke-width':8, 'stroke-linecap':'round' });       // the breakwater and its lighthouse
+el(5, 'circle', { cx:818, cy:188, r:7, fill:'#fffdf8', stroke:'#c0587a', 'stroke-width':2 });
+el(5, 'path', { d:'M818 188 L470 120 A360 360 0 0 0 440 330 Z', fill:'url(#beam)', opacity:.55 });         // its beam sweeps the town every night
+// roads out that lead nowhere
+el(5, 'path', { d:'M140 385 L66 385', stroke:'#efe6e0', 'stroke-width':14 }); el(5, 'path', { d:'M66 371 A14 14 0 0 0 66 399 Z', fill:'#4a4260' });
+for (let k=0;k<4;k++) el(5, 'rect', { x:70, y:372+k*7, width:6, height:4, fill:k%2 ? '#f4d870' : '#3e3550' });
+el(5, 'path', { d:'M445 96 L445 78 L410 62 L470 44 L445 30', fill:'none', stroke:'#efe6e0', 'stroke-width':10, 'stroke-linejoin':'round' });
+el(5, 'path', { d:'M434 30 L456 30', stroke:'#c0587a', 'stroke-width':4 });
+el(5, 'path', { d:'M445 694 L445 740', stroke:'#efe6e0', 'stroke-width':12, 'stroke-dasharray':'6 4' });
+el(5, 'path', { d:'M598 682 L598 712 L630 730', fill:'none', stroke:'#efe6e0', 'stroke-width':6 }); el(5, 'rect', { x:622, y:722, width:30, height:18, fill:'none', stroke:'#a69cb8', 'stroke-dasharray':'2 2' });
+// the ferry goes out and comes back; the tram goes out over the sea on a trestle, loops, and comes back
+el(5, 'path', { d:'M785 297 C 850 297, 870 250, 840 240 C 810 230, 800 280, 785 297', fill:'none', stroke:'#7c7290', 'stroke-width':1.4, 'stroke-dasharray':'4 4', 'marker-end':'url(#arr)' });
+el(5, 'path', { d:'M200 600 L715 600 L790 600 C 860 600, 865 520, 815 520 C 770 520, 770 600, 790 600', fill:'none', stroke:'#8a7f9e', 'stroke-width':3, 'stroke-dasharray':'7 3' });
+el(5, 'path', { d:'M200 385 L200 600', fill:'none', stroke:'#8a7f9e', 'stroke-width':3, 'stroke-dasharray':'7 3' });
+// the tower's sight lines: every main street looks at it
+[[0,-1],[0,1],[-1,0],[1,0],[-.7,-.7],[.7,-.7],[-.7,.7],[.7,.7]].forEach(([dx,dy])=>el(5, 'line', { x1:PZ.x + dx*66, y1:PZ.y + dy*66, x2:PZ.x + dx*340, y2:PZ.y + dy*340, stroke:'#6f6290', 'stroke-width':.9, 'stroke-dasharray':'2 7', opacity:.45 }));
+// cameras (with a cone) and loudspeakers
+function cam(x, y, a){ const r = 26, s = .45; el(5, 'path', { d:`M${x} ${y} L${x + Math.cos(a-s)*r} ${y + Math.sin(a-s)*r} A${r} ${r} 0 0 1 ${x + Math.cos(a+s)*r} ${y + Math.sin(a+s)*r} Z`, fill:'#c0587a', opacity:.13 });
+  el(5, 'rect', { x:x-3.5, y:y-2.5, width:7, height:5, rx:1, fill:'#c0587a' }); }
+[[186,372,0],[458,150,Math.PI/2],[458,622,-Math.PI/2],[292,372,0],[350,374,0],[540,374,Math.PI],[445,320,Math.PI/2],[700,300,Math.PI],[640,590,Math.PI],[238,572,-Math.PI/2],[620,170,Math.PI/2]].forEach(c=>cam(...c));
+function speaker(x, y){ el(5, 'circle', { cx:x, cy:y, r:3, fill:'#3e3550' }); [7,11].forEach(r=>el(5, 'path', { d:`M${x+r*.7} ${y-r*.7} A${r} ${r} 0 0 1 ${x+r*.7} ${y+r*.7}`, fill:'none', stroke:'#3e3550', 'stroke-width':1 })); }
+[[312,262],[578,262],[300,508],[590,508],[452,392]].forEach(p=>speaker(...p));
+
+/* ---------------- labels ---------------- */
+label(445, 452, '中央广场', { s:13, w:700 }); label(445, 466, '钟塔（镇上唯一的高处）', { s:10, c:'#6f6290' });
+label(330, 380, '拱廊商店街', { s:11, w:700, c:'#8a5a6a' }); label(600, 380, '拱廊商店街', { s:11, w:700, c:'#8a5a6a' });
+label(445, 240, '大道', { s:10, c:'#7c7290' }); label(445, 560, '大道', { s:10, c:'#7c7290' });
+label(380, 85, '堤防（草坡，高过屋檐）', { s:10, c:'#5f7a52' }); label(560, 104, '北河', { s:10, c:'#5a78a0' }); label(130, 470, '西河', { s:10, c:'#5a78a0' }); label(330, 686, '南河', { s:10, c:'#5a78a0' });
+label(560, 30, '山', { s:12, c:'#9a8cb0' }); label(70, 250, '山', { s:12, c:'#9a8cb0' }); label(220, 740, '山', { s:12, c:'#9a8cb0' });
+label(820, 420, '海', { s:14, c:'#5a78a0' }); label(872, 760, '海平线', { s:10, c:'#5a78a0', a:'end' });
+label(530, 596, '电车街（脏乱）', { s:10, c:'#6e6480' }); label(330, 164, '北岸散步道（干净）', { s:10, c:'#6e8a66' });
+label(250, 448, '站前广场', { s:10, c:'#7c7290' });
+const PLACES = [
+  ['A','车站 + 小钟','西端，拱廊从这里开始；电车和公交都只在镇里绕圈', 228, 345],
+  ['B','拱廊商店街','面包店、咖啡店、花店、洗衣房、钟表店，北侧蓝、南侧粉', 380, 360],
+  ['C','中央广场 + 钟塔','直径约 40 m，全镇最突出的地方；17:47 所有人在这里停下来看向镜头', 470, 405],
+  ['D','镇公所','镇上的行政办公楼（相当于镇政府，日本叫"町役场"）：管户籍、防灾广播和钟塔；白色石材正对广场，楼顶有天线和喇叭', 518, 302],
+  ['E','小学 + 操场','17:00 放学的铃声全镇都听得到', 646, 188],
+  ['F','诊所','护士白班的地方；奶奶家就在附近', 478, 214],
+  ['G','神社（小山丘）','镇里地势最高的点，鸟居 + 台阶；能看到堤防外面的一点点海', 230, 196],
+  ['H','空房子','北边街坊里一条死胡同的尽头', 362, 238],
+  ['I','酒吧','西南角电车街旁的后巷尽头，磨砂窗，小孩不能进', 268, 524],
+  ['J','钟表店','拱廊中段，每个钟的时间都不一样', 548, 404],
+  ['K','便利店','大道南段，24 小时亮着', 478, 520],
+  ['L','港口 + 鱼市 + 仓库','锯齿屋顶的仓库，清晨有早市', 700, 345],
+  ['M','公寓','两栋长条楼，屋顶有水箱', 640, 545],
+  ['N','公园 + 池塘','大道西侧、电车街北边，有池塘、沙坑和秋千，女儿玩的地方', 372, 548],
+  ['O','灯塔','防波堤尽头，每晚光扫过全镇', 818, 172],
+];
+PLACES.forEach(([k,,,x,y])=>badge(x, y, k));
+const TRAPS = [
+  ['1','西隧道','拱廊一直往西，过桥后是一个永远在施工的隧道口，被路障挡着', 92, 360],
+  ['2','北山路','大道往北过桥，弯弯曲曲爬上山，尽头一道红白栏杆', 470, 26],
+  ['3','南桥','断在河中间，"维修中"已经很多年了', 470, 676],
+  ['4','渡轮','开到海上转一圈，又回到同一个码头', 852, 268],
+  ['5','电车','从车站出发，沿南街开到海上，在栈桥上掉头回来', 840, 560],
+  ['6','海平线的接缝','天气好的时候，远处的海面有一条很细的线', 880, 700],
+  ['7','堤防','比屋檐高，在镇里往外看只能看到草坡和天', 300, 104],
+  ['8','钟塔的视线','每条主路都正对钟塔；防灾广播的喇叭和摄像头沿街排开', 520, 360],
+  ['9','南岸小桥','过去是一块围起来的空地，里面什么也没有', 640, 710],
+];
+TRAPS.forEach(([k,,,x,y])=>badge(x, y, k, true));
+
+/* ======================================================================
+   timeline layer: places, walkable network, schedules, events, items
+   ====================================================================== */
+const hm = s => { const [h, m] = s.split(':').map(Number); return h + m/60; };
+const fmt = t => { t = ((t % 24) + 24) % 24; let h = Math.floor(t), m = Math.round((t - h)*60); if (m === 60){ h = (h+1)%24; m = 0; } return String(h).padStart(2,'0') + ':' + String(m).padStart(2,'0'); };
+const $ = id => document.getElementById(id);
+function mk(parent, tag, a, txt){ const e = document.createElementNS(NS, tag); for (const k in a) e.setAttribute(k, a[k]); if (txt != null) e.textContent = txt; parent.appendChild(e); return e; }
+
+// ---- places (svg px; 1 px ≈ 0.33 m). in = indoors (dot drawn hollow), hide = not in town
+const PL = {
+  away:     { n:'镇外 / 电车上', at:[0,0], hide:true },
+  platform: { n:'车站站台', at:[206,410] },
+  station:  { n:'车站', at:[228,385], in:1 },
+  bakery:   { n:'面包店', at:[330,364], in:1 },
+  bakeryOut:{ n:'面包店门口', at:[330,394] },
+  cafe:     { n:'咖啡店', at:[372,408], in:1 },
+  cafeOut:  { n:'咖啡店外座', at:[388,397] },
+  cafeBack: { n:'咖啡店后门', at:[362,438], door:[350,446] },
+  florist:  { n:'花店', at:[530,366], in:1 },
+  clock:    { n:'钟表店 J', at:[548,405], in:1 },
+  laundry:  { n:'洗衣房', at:[650,405], in:1 },
+  laUp:     { n:'洗衣房楼上', at:[658,410], in:1 },
+  benchW:   { n:'广场西长椅', at:[409,379] },
+  benchE:   { n:'广场东长椅', at:[481,379] },
+  benchS:   { n:'广场南长椅', at:[451,421] },
+  plaza:    { n:'广场', at:[440,356] },
+  tower:    { n:'钟塔下', at:[452,396] },
+  townHall: { n:'镇公所 D', at:[518,302], door:[518,334], in:1 },
+  school:   { n:'小学 E', at:[635,214], in:1 },
+  clinic:   { n:'诊所 F', at:[478,193], in:1 },
+  nana:     { n:'奶奶家', at:[540,193], in:1 },
+  nanaDoor: { n:'奶奶家门口', at:[546,177] },
+  docH:     { n:'老医生家', at:[500,250], in:1 },
+  shrine:   { n:'神社 G', at:[252,218] },
+  hDoor:    { n:'空房子 H 门口', at:[355,238], door:[362,232] },
+  siH:      { n:'写作的人家', at:[410,248], in:1 },
+  bH:       { n:'B 的家', at:[340,292], in:1 },
+  baH:      { n:'咖啡师家', at:[612,292], in:1 },
+  btH:      { n:'酒保家', at:[664,345], in:1 },
+  aH:       { n:'A 的家', at:[246,484], in:1 },
+  hoH:      { n:'帽衫男家', at:[520,486], in:1 },
+  clH:      { n:'店员家', at:[560,586], in:1 },
+  kStore:   { n:'便利店 K', at:[478,521], door:[445,521], in:1 },
+  aptN:     { n:'公寓 M（北栋）', at:[640,522], door:[598,522], in:1 },
+  roofM:    { n:'公寓 M 屋顶', at:[658,516], door:[598,522] },
+  apS:      { n:'公寓 M（南栋）', at:[640,566], door:[598,566], in:1 },
+  carTop:   { n:'公寓前的车顶', at:[607,540], door:[598,540] },
+  shed:     { n:'渔具小屋', at:[742,194], in:1 },
+  bwEnd:    { n:'防波堤尽头', at:[806,190] },
+  pierEnd:  { n:'码头尽头', at:[783,303], door:[785,297] },
+  sea:      { n:'海里', at:[800,312], door:[785,297] },
+  market:   { n:'鱼市 L', at:[700,345], in:0 },
+  nest:     { n:'港口摄像头杆', at:[700,300], door:[712,300] },
+  depot:    { n:'港口仓库', at:[700,460], in:1 },
+  pond:     { n:'公园池塘 N', at:[344,541], door:[344,556] },
+  swings:   { n:'公园秋千', at:[409,530], door:[409,554] },
+  bar:      { n:'酒吧 I', at:[268,545], door:[256,546], in:1 },
+  barWin:   { n:'酒吧后巷窗外', at:[252,552], door:[256,546] },
+  corner:   { n:'街角（公园西北）', at:[296,504], door:[292,500] },
+  stop1:    { n:'巷子里', at:[328,450], door:[328,446] },
+  stop2:    { n:'公寓对面', at:[602,470], door:[598,470] },
+  tramSt:   { n:'电车街', at:[520,604], door:[520,600] },
+  garbage:  { n:'电车街垃圾点', at:[548,606], door:[548,600] },
+  sunArc:   { n:'拱廊东段（晒太阳）', at:[612,378], door:[612,385] },
+  sunPlz:   { n:'广场东南角（晒太阳）', at:[476,404], door:[476,385] },
+  lighthouse:{ n:'灯塔 O', at:[818,188], door:[812,189] },
+};
+
+// ---- walkable network: v3 streets + lanes, quay, pier, breakwater, park path
+const SEG = [
+  [[190,170],[700,170]], [[200,270],[680,270]], [[195,385],[712,385]], [[200,500],[680,500]], [[200,600],[712,600]],
+  [[200,160],[200,610]], [[305,170],[305,385]], [[292,385],[292,600]], [[445,150],[445,610]], [[585,170],[585,385]], [[598,385],[598,600]], [[680,170],[680,600]],
+  [[712,205],[712,600]], [[712,205],[815,188]], [[712,297],[785,297]],
+  [[375,170],[375,232],[362,232]], [[238,600],[238,546],[256,546]], [[292,446],[350,446],[350,470]],
+  [[292,560],[344,556],[409,554],[445,552]], [[518,334],[445,385]],
+];
+const SUB = []; SEG.forEach(pl=>{ for (let i=0;i<pl.length-1;i++) SUB.push([pl[i], pl[i+1]]); });
+const NODES = [];
+const nid = p => { for (let k=0;k<NODES.length;k++) if (Math.hypot(NODES[k][0]-p[0], NODES[k][1]-p[1]) < 0.9) return k; NODES.push([p[0], p[1]]); return NODES.length - 1; };
+function proj(p, [a, b]){ const dx = b[0]-a[0], dy = b[1]-a[1], L2 = dx*dx + dy*dy; let t = ((p[0]-a[0])*dx + (p[1]-a[1])*dy) / L2; t = Math.max(0, Math.min(1, t)); const q = [a[0] + t*dx, a[1] + t*dy]; return { q, t, d:Math.hypot(p[0]-q[0], p[1]-q[1]) }; }
+function cross(s, u){ const [a, b] = s, [c, d] = u; const r = [b[0]-a[0], b[1]-a[1]], q = [d[0]-c[0], d[1]-c[1]], den = r[0]*q[1] - r[1]*q[0]; if (Math.abs(den) < 1e-9) return null;
+  const t = ((c[0]-a[0])*q[1] - (c[1]-a[1])*q[0]) / den, v = ((c[0]-a[0])*r[1] - (c[1]-a[1])*r[0]) / den; return (t >= -1e-6 && t <= 1+1e-6 && v >= -1e-6 && v <= 1+1e-6) ? [a[0] + t*r[0], a[1] + t*r[1]] : null; }
+SUB.forEach(s=>{ nid(s[0]); nid(s[1]); });
+for (let i=0;i<SUB.length;i++) for (let j=i+1;j<SUB.length;j++){ const p = cross(SUB[i], SUB[j]); if (p) nid(p); }
+for (const k in PL){ const pl = PL[k]; if (pl.hide) continue; let best = null; SUB.forEach(s=>{ const r = proj(pl.door || pl.at, s); if (!best || r.d < best.d) best = r; }); pl.dp = best.q; pl.dn = nid(best.q); }
+const ADJ = NODES.map(()=>[]);
+SUB.forEach(s=>{ const on = NODES.map((p, k)=>({ k, r:proj(p, s) })).filter(o=>o.r.d < 0.9).sort((a, b)=>a.r.t - b.r.t);
+  for (let i=0;i<on.length-1;i++){ const a = on[i].k, b = on[i+1].k, w = Math.hypot(NODES[a][0]-NODES[b][0], NODES[a][1]-NODES[b][1]); ADJ[a].push([b, w]); ADJ[b].push([a, w]); } });
+const RC = {};
+function route(a, b){
+  const key = a + '>' + b; if (RC[key]) return RC[key];
+  const A = PL[a], B = PL[b]; let mid = [];
+  if (A.dn !== B.dn){
+    const dist = NODES.map(()=>Infinity), prev = NODES.map(()=>-1), done = NODES.map(()=>false); dist[A.dn] = 0;
+    for (;;){ let u = -1; for (let k=0;k<NODES.length;k++) if (!done[k] && (u < 0 || dist[k] < dist[u])) u = k; if (u < 0 || dist[u] === Infinity || u === B.dn) break; done[u] = true;
+      ADJ[u].forEach(([v, w])=>{ if (dist[u] + w < dist[v]){ dist[v] = dist[u] + w; prev[v] = u; } }); }
+    for (let k = B.dn; k >= 0; k = prev[k]) mid.unshift(NODES[k]);
+  }
+  const pts = [A.at, A.dp, ...mid, B.dp, B.at].filter((p, i, arr)=>i === 0 || Math.hypot(p[0]-arr[i-1][0], p[1]-arr[i-1][1]) > 0.5);
+  let len = 0; for (let i=1;i<pts.length;i++) len += Math.hypot(pts[i][0]-pts[i-1][0], pts[i][1]-pts[i-1][1]);
+  return RC[key] = { pts, len };
+}
+function along(r, f){ let d = f * r.len; for (let i=1;i<r.pts.length;i++){ const a = r.pts[i-1], b = r.pts[i], l = Math.hypot(b[0]-a[0], b[1]-a[1]); if (d <= l || i === r.pts.length - 1){ const t = l ? Math.min(1, d / l) : 1; return [a[0] + (b[0]-a[0])*t, a[1] + (b[1]-a[1])*t]; } d -= l; } return r.pts[r.pts.length-1]; }
+
+/* ---- schedules: [time, place, what they do, outfit c=便服 w=工作服 h=家居/睡衣, flag]
+   time = when they set off for that place (or start doing it, if they're already there) */
+const WALK = 10800, SLOW = 6480, BIKE = 36000, CAT = 9000, FLY = 40000;
+const E = [
+  { id:'grandma', n:'奶奶', g:'人', c:'#9a6fb0', v:SLOW, job:'退休 · 慢、固执、念旧', habit:'坐下前用拐杖敲两下长椅；早上和傍晚外套不一样（傍晚多一条围巾）', meet:'狗、鸽子、护士（16:00 上门）、猫（夜里把发卡放在她门口）', s:[
+    ['00:00','nana','睡觉','h'],
+    ['06:36','benchW','出门；在门口捡起一只发卡，放进口袋','c'],
+    ['08:00','benchW','喂鸽子——鸽子 07:50 就先聚过来了'],
+    ['11:36','nana','回家，换开衫 + 围裙','h'],
+    ['14:00','nana','坐在二楼窗边看街'],
+    ['16:00','nana','护士上门护理'],
+    ['17:24','shrine','傍晚散步：沿北岸散步道走到神社（加了围巾）','c'],
+    ['18:10','nana','回家','h'],
+    ['21:00','nana','关灯前在窗口站一会儿'],
+    ['21:10','nana','睡觉'],
+  ]},
+  { id:'dog', n:'狗', g:'动物', c:'#b08a5a', v:SLOW, job:'奶奶的狗', habit:'每次路过消防栓都停；追鸽子', meet:'奶奶、鸽子、猫（猫怕它）', s:[
+    ['00:00','nanaDoor','睡在奶奶家门口'],
+    ['06:36','benchW','跟着奶奶'],
+    ['08:00','benchW','冲进鸽子群，被奶奶叫回来'],
+    ['11:36','nanaDoor','趴在门口'],
+    ['17:24','shrine','跟着奶奶散步'],
+    ['18:10','nanaDoor','睡在门口'],
+  ]},
+  { id:'father', n:'父亲', g:'人', c:'#4f7cac', v:WALK, job:'外来的人 · 心事重重，一直看手表', habit:'不停看手表；15:20 在空房子门口把外套脱下来搭在手上', meet:'面包店（只看不进）、空房子、女儿', s:[
+    ['00:00','away','不在镇上','c'],
+    ['11:06','platform','下电车——这班电车刚从海上转一圈回来', null, 'tram'],
+    ['11:30','bakeryOut','在面包店门口站很久，没进去'],
+    ['12:10','cafeOut','咖啡店外坐下，点一杯咖啡'],
+    ['14:00','swings','公园：女儿荡秋千，他坐在旁边一直看手表'],
+    ['15:20','hDoor','走到空房子门口，捡起女儿那张画；15:30 抬手想敲门，又放下'],
+    ['16:10','barWin','回车站，抄近路走酒吧后巷；在巷口等女儿'],
+    ['16:40','platform','站台上等电车'],
+    ['17:06','away','上电车离开', null, 'tram'],
+  ]},
+  { id:'daughter', n:'女儿', g:'人', c:'#e0789a', v:WALK, job:'外来的小孩 · 什么都好奇', habit:'只踩白色的斑马线，绕开黑色', meet:'猫（发卡）、酒吧（只能在窗外看）、纸', s:[
+    ['00:00','away','不在镇上','c'],
+    ['11:06','platform','跟父亲下电车', null, 'tram'],
+    ['11:30','bakeryOut','趴在面包店玻璃上看'],
+    ['12:10','cafeOut','在咖啡店外座画画'],
+    ['13:40','cafeOut','画被风吹走，追了两步没追上'],
+    ['14:00','swings','荡秋千'],
+    ['15:20','hDoor','跟着父亲'],
+    ['16:10','barWin','在酒吧后巷踮脚看磨砂窗（小孩不能进）'],
+    ['16:40','platform','站台上等电车'],
+    ['17:06','away','上电车；发卡掉在站台上', null, 'tram'],
+  ]},
+  { id:'nurse', n:'护士', g:'人', c:'#3aa58f', v:WALK, job:'诊所护士（白班）· 累、温柔、失眠', habit:'在车站揉脖子；看到猫会蹲下', meet:'奶奶、店员、洗衣房的人、猫、老医生', s:[
+    ['00:00','aptN','睡不着','h'],
+    ['02:30','roofM','上屋顶看海，披着毯子；灯塔的光扫过来'],
+    ['03:15','aptN','回去睡'],
+    ['08:15','clinic','便服出门（路过钟塔）','c'],
+    ['08:30','clinic','诊所门后换护士服','w'],
+    ['12:30','benchS','午休：护士服外面套开衫，在广场南长椅吃饭团'],
+    ['13:15','clinic','回诊所'],
+    ['16:00','nana','上门护理奶奶'],
+    ['16:40','clinic','回诊所'],
+    ['18:10','kStore','换回便服下班；便利店里饭团和咖啡已经在柜台上','c'],
+    ['18:22','aptN','回家路上在公寓前碰到猫，蹲下来'],
+    ['19:30','laundry','去洗衣房拿洗好的制服'],
+    ['20:10','aptN','回家','h'],
+    ['23:00','aptN','熄灯（但睡不着）'],
+  ]},
+  { id:'doctor', n:'老医生', g:'人', c:'#6a9a7a', v:SLOW, job:'诊所医生（新）· 话少', habit:'中午打盹时白大褂盖在身上', meet:'护士、奶奶', s:[
+    ['00:00','docH','睡觉','h'],
+    ['08:40','clinic','开门，换白大褂','w'],
+    ['12:40','clinic','午睡'],
+    ['18:20','docH','下班回家','c'],
+    ['22:00','docH','睡觉','h'],
+  ]},
+  { id:'loverB', n:'恋人 B', g:'人', c:'#c24a6e', v:WALK, job:'镇公所职员 · 按 17:00 广播的人', habit:'吵架时一直踢地上的石子', meet:'A、花店、全镇（她的广播）', s:[
+    ['00:00','bH','睡觉','h'],
+    ['08:40','townHall','上班（衬衫 + 西装外套）','w'],
+    ['12:00','cafe','午饭'],
+    ['12:40','townHall','回去上班'],
+    ['17:00','townHall','按下傍晚广播：全镇响起放学的音乐'],
+    ['18:30','florist','下班直接去花店买花——还穿着上班的衣服'],
+    ['18:50','corner','街角等 A'],
+    ['19:00','corner','和 A 吵架（吵到 21:36）'],
+    ['21:36','bH','各自回家','h'],
+    ['23:30','bH','关灯'],
+  ]},
+  { id:'loverA', n:'恋人 A', g:'人', c:'#d0704f', v:WALK, job:'在家工作 · 戴着戒指', habit:'吵架时一直看手机', meet:'B、码头、乌鸦（戒指）、帽衫男', s:[
+    ['00:00','aH','醒着','h'],
+    ['00:10','pierEnd','一个人走到码头尽头；00:30 把戒指扔进海','c'],
+    ['00:45','aH','回家'],
+    ['01:10','aH','睡觉','h'],
+    ['10:00','aH','在家工作，窗口的屏幕一直亮着'],
+    ['15:00','kStore','出门买咖啡','c'],
+    ['15:20','aH','回家','h'],
+    ['18:40','corner','换便服出门见 B','c'],
+    ['21:36','aH','各自回家'],
+    ['23:50','aH','坐着发呆','h'],
+  ]},
+  { id:'barista', n:'咖啡师', g:'人', c:'#5d8a3a', v:WALK, job:'咖啡店老板 · 整洁、话少', habit:'每做完一杯把杯子转一下让把手朝右；关门前对空店鞠躬', meet:'面包师（07:15）、写作的人、猫（19:20）', s:[
+    ['00:00','baH','睡觉','h'],
+    ['06:20','cafe','开灯擦桌，柜台后系上围裙','w'],
+    ['07:00','cafe','开门'],
+    ['07:15','cafe','收面包店送来的面包，多给面包师一个可颂'],
+    ['15:00','cafe','下午人少，擦杯子'],
+    ['19:00','cafe','关门，对着空店鞠躬；换回灰色卫衣','c'],
+    ['19:20','cafeBack','后门把剩下的牛奶倒给猫'],
+    ['19:40','baH','回家','h'],
+  ]},
+  { id:'sitter', n:'写作的人', g:'人', c:'#6b5fa8', v:WALK, job:'作家 · 每天坐同一个位置', habit:'推眼镜；写不出来时看窗外——看的方向总是摄像头', meet:'咖啡师、全镇的摄像头（03:33）', s:[
+    ['00:00','siH','开着灯写东西','h'],
+    ['03:33','siH','所有摄像头同时转向他的窗'],
+    ['04:30','siH','睡觉'],
+    ['07:45','cafe','咖啡店窗边的固定座位，写到中午','c'],
+    ['12:00','siH','回家'],
+    ['15:00','benchE','广场东长椅接着写'],
+    ['17:47','benchE','第一个转头看镜头的人'],
+    ['18:30','siH','回家，开灯写到凌晨','h'],
+  ]},
+  { id:'baker', n:'面包师', g:'人', c:'#d4a03a', v:WALK, job:'面包师 · 最早起的人', habit:'工作服上全是面粉点', meet:'鸭子、咖啡师、父亲（只在门口看）', s:[
+    ['00:00','bakery','睡觉（店楼上）','h'],
+    ['04:00','bakery','后屋亮灯，换白衣白帽','w'],
+    ['04:30','pond','拿昨天剩的面包去公园池塘喂鸭子（没换衣服）'],
+    ['05:10','bakery','回来烤面包'],
+    ['06:00','bakery','拉开卷帘'],
+    ['07:10','cafe','送面包到咖啡店'],
+    ['07:25','bakery','回店'],
+    ['14:00','bakery','卖完了，换回夹克','c'],
+    ['17:00','bakery','拉下卷帘'],
+    ['20:30','bakery','睡觉','h'],
+  ]},
+  { id:'launderer', n:'洗衣房的人', g:'人', c:'#7a8a9e', v:WALK, job:'住在洗衣房楼上 · 没有工作 · 孤独', habit:'看滚筒时手指跟着画圈', meet:'护士（制服）、酒保（02:10 路过）、店员', s:[
+    ['00:00','laUp','醒着','h'],
+    ['02:00','laundry','穿拖鞋下楼；叠的衣服里有一件小孩的裙子'],
+    ['02:50','laUp','上楼'],
+    ['03:00','laUp','睡一整个白天'],
+    ['15:00','laundry','坐长椅看滚筒转','c'],
+    ['17:00','laUp','上楼'],
+    ['23:20','kStore','去便利店（和店员一天里唯一的交流）'],
+    ['23:40','laUp','回去','h'],
+  ]},
+  { id:'clerk', n:'店员', g:'人', c:'#e2589a', v:WALK, job:'便利店夜班 · 无聊、什么都看在眼里', habit:'每个整点整理一次货架', meet:'护士、洗衣房的人、A、门口犹豫的人', s:[
+    ['00:00','kStore','夜班','w'],
+    ['06:00','clH','下班，和来上早班的人擦肩','c'],
+    ['06:20','clH','白天睡觉','h'],
+    ['17:40','kStore','上班，柜台后穿上粉色背心','c'],
+    ['18:00','kStore','开始夜班','w'],
+    ['18:05','kStore','提前把饭团和咖啡放在柜台上（护士 18:20 会来）'],
+    ['23:45','kStore','门口有人犹豫不进来，她把门口的灯调暗一点'],
+  ]},
+  { id:'bartender', n:'酒保', g:'人', c:'#5a3d6e', v:WALK, job:'酒吧 I（新）· 夜里的人', habit:'下班把外套搭在肩上', meet:'洗衣房的人（02:10 路过亮着的洗衣房）', s:[
+    ['00:00','bar','营业中','w'],
+    ['02:00','bar','关门，换回 T 恤','c'],
+    ['02:10','btH','回家，外套搭在肩上；路过亮着灯的洗衣房，看了一眼'],
+    ['02:40','btH','睡觉','h'],
+    ['17:10','bar','出门去酒吧','c'],
+    ['17:30','bar','吧台后换黑马甲 + 白衬衫','w'],
+    ['17:40','bar','开门'],
+  ]},
+  { id:'clockman', n:'钟表店主', g:'人', c:'#a07850', v:SLOW, job:'钟表店 J（新）· 住在店楼上', habit:'头上戴着放大镜，手上有袖套', meet:'钟塔（20:00 对表）', s:[
+    ['00:00','clock','睡觉（店楼上）','h'],
+    ['08:30','clock','戴上袖套和放大镜','w'],
+    ['09:00','clock','开卷帘'],
+    ['12:00','clock','在柜台后吃午饭'],
+    ['18:00','clock','拉卷帘','c'],
+    ['20:00','tower','走到钟塔下抬头看，把自己的表拨了一下'],
+    ['20:15','clock','回去'],
+    ['22:00','clock','睡觉','h'],
+  ]},
+  { id:'fisher', n:'老渔夫', g:'人', c:'#c9a218', v:SLOW, job:'渔具小屋（新）· 镇上唯一会出海的人？', habit:'下雨天整天穿着雨衣', meet:'乌鸦（05:30）、鱼市', s:[
+    ['00:00','shed','睡觉','h'],
+    ['04:00','shed','穿上黄色雨衣 + 雨靴','w'],
+    ['04:15','bwEnd','在防波堤尽头钓鱼'],
+    ['05:20','market','早市卖鱼；看见乌鸦在码头叼起一个发亮的东西'],
+    ['10:00','shed','回小屋，换旧外套','c'],
+    ['15:00','shed','坐在门口补渔网'],
+    ['19:30','shed','睡觉','h'],
+  ]},
+  { id:'hooded', n:'帽衫男', g:'人', c:'#555064', v:WALK, job:'路人 · 旁观者（和玩家一样）', habit:'每晚同一条路，停两次', meet:'情侣（他看着）、护士的窗', s:[
+    ['00:00','hoH','在家','h'],
+    ['21:20','stop1','出门；第一次停——正好看见街角吵架的情侣','c'],
+    ['21:36','stop2','第二次停——正对着公寓 M 护士的窗'],
+    ['21:50','hoH','回家','h'],
+  ]},
+  { id:'courier', n:'送货员', g:'人', c:'#3f9fc0', v:BIKE, job:'骑车送货 · 一天三趟', habit:'每次都在拱廊东段同一个坑上颠一下', meet:'面包店、咖啡店、便利店', s:[
+    ['00:00','depot','（不上班）','c'],
+    ['11:00','bakery','第一趟：送面粉'], ['11:10','cafe','送牛奶'], ['11:16','kStore','送货'], ['11:26','depot','回仓库'],
+    ['14:30','bakery','第二趟'], ['14:40','cafe','送牛奶'], ['14:46','kStore','送货'], ['14:56','depot','回仓库'],
+    ['18:00','bakery','第三趟（面包店已经关了，把东西放在门口）'], ['18:10','cafe','送牛奶'], ['18:16','kStore','送货'], ['18:26','depot','下班'],
+  ]},
+  { id:'couple', n:'看海的两人', g:'人', c:'#e39a6f', v:WALK, job:'住公寓 M 南栋', habit:'并排站，不说话', meet:'（谁都不认识）', s:[
+    ['00:00','apS','睡觉','h'],
+    ['16:48','pierEnd','出门去码头尽头','c'],
+    ['17:47','pierEnd','全镇只有他们没转头——他们在看海上那条粉色的天'],
+    ['18:30','pierEnd','灯塔亮了'],
+    ['18:40','apS','回家','h'],
+  ]},
+  { id:'cat', n:'猫', g:'动物', c:'#e08a3c', v:CAT, job:'没有主人', habit:'怕狗；追纸；跟着阳光挪位置', meet:'奶奶、咖啡师、护士、发卡', s:[
+    ['00:00','tramSt','夜里沿电车街巡逻（嘴里叼着发卡）'],
+    ['02:40','nanaDoor','03:00 把发卡放在奶奶家门口'],
+    ['03:20','bakeryOut','趴在面包店墙边（烤炉的墙是暖的）'],
+    ['06:40','sunArc','拱廊东段晒太阳'],
+    ['10:00','sunPlz','太阳移过来了，挪到广场东南角（离奶奶的狗远远的）'],
+    ['13:00','carTop','在公寓前的车顶上睡午觉'],
+    ['18:18','cafeBack','往咖啡店后门走；路上被护士蹲下来摸了一下'],
+    ['19:20','cafeBack','喝牛奶'],
+    ['19:45','platform','去车站，叼走站台上的发卡'],
+    ['20:30','tramSt','巡逻'],
+  ]},
+  { id:'pigeons', n:'鸽子', g:'动物', c:'#8f95a8', v:FLY, job:'一群', habit:'17:47 一起停下', meet:'奶奶、狗', s:[
+    ['00:00','tower','睡在钟塔上'],
+    ['06:00','plaza','下到广场'],
+    ['07:50','benchW','提前十分钟聚到奶奶的长椅旁'],
+    ['09:30','plaza','散开'],
+    ['17:47','plaza','全部停住'],
+    ['19:00','tower','回钟塔上'],
+  ]},
+  { id:'crow', n:'乌鸦', g:'动物', c:'#2f2b3a', v:FLY, job:'收集发亮的东西', habit:'窝里的东西 = 它一天看过的事', meet:'戒指、老渔夫、垃圾日', s:[
+    ['00:00','nest','窝在港口的摄像头杆上'],
+    ['05:30','pierEnd','在码头尽头叼起一个发亮的东西（戒指）'],
+    ['05:45','nest','放进窝里'],
+    ['07:00','garbage','电车街垃圾日，抢东西'],
+    ['08:30','lighthouse','站在灯塔上'],
+    ['15:00','nest','回窝'],
+  ]},
+  { id:'ducks', n:'鸭子', g:'动物', c:'#6aae96', v:CAT, job:'公园池塘里的三只', habit:'04:30 准时等在岸边', meet:'面包师', s:[
+    ['00:00','pond','睡在池塘边'],
+    ['04:30','pond','等面包师来喂'],
+    ['05:10','pond','在池塘里漂'],
+  ]},
+];
+const EM = Object.fromEntries(E.map(e=>[e.id, e]));
+
+// ---- items travel between hands: {f:who} = carried by, otherwise a place
+const ITEMS = [
+  { id:'clip', n:'发卡', c:'#ff7fb0', k:[['00:00',{ f:'cat' }],['03:00','nanaDoor'],['06:36',{ f:'grandma' }],['11:06',{ f:'daughter' }],['17:06','platform'],['20:00',{ f:'cat' }]],
+    txt:'女儿头上（11:06）→ 17:06 掉在站台 → 20:00 猫叼走 → 夜里一直叼着 → 03:00 放在奶奶门口 → 06:36 奶奶捡起来放进口袋。' },
+  { id:'ring', n:'戒指', c:'#f2c94c', k:[['00:00',{ f:'loverA' }],['00:30','sea'],['05:30',{ f:'crow' }],['05:45','nest'],['19:00',{ f:'loverA', ghost:1 }]],
+    txt:'A 戴着 → 00:30 扔进码头外的海 → 05:30 乌鸦在码头叼起一个发亮的东西 → 放进摄像头杆上的窝。' },
+  { id:'paper', n:'女儿的画', c:'#8fb0dc', k:[['00:00','away'],['12:10',{ f:'daughter' }],['13:40','hDoor',{ from:'cafeOut', v:20000 }],['15:20',{ f:'father' }],['17:06','away']],
+    txt:'12:10 女儿在咖啡店外画 → 13:40 被风吹走，沿着街飞 → 落在空房子门口 → 15:20 父亲捡起来——他就是这样找到这栋房子的？' },
+];
+
+// ---- hidden events
+const EVENTS = [
+  ['00:30','pierEnd','A 把戒指扔进海','港口摄像头 / 乌鸦','A ↔ 乌鸦'],
+  ['02:00','laundry','洗衣房的人叠一件小孩的裙子（和女儿的同色）；02:15 酒保下班路过，看了一眼','洗衣机 / 酒保','洗衣房的人 ↔ 女儿 ↔ 酒保'],
+  ['02:30','roofM','护士失眠上屋顶，灯塔的光扫过整个镇','护士 / 灯塔','护士 ↔ 灯塔'],
+  ['03:00','nanaDoor','猫把发卡放在奶奶家门口','猫 / 狗','女儿 ↔ 猫 ↔ 奶奶'],
+  ['03:33','siH','全镇摄像头同时转向写作的人的窗','任意摄像头','写作的人 ↔ 全镇'],
+  ['04:30','pond','面包师穿着工作服在池塘喂鸭子','鸭子','面包师 ↔ 鸭子'],
+  ['05:30','pierEnd','乌鸦在码头叼起戒指；老渔夫在鱼市看见了','乌鸦 / 老渔夫','戒指 ↔ 乌鸦 ↔ 渔夫'],
+  ['05:55','platform','第一班电车从海上回来，座位是湿的','电车','电车 ↔ 海'],
+  ['07:15','cafe','面包店送面包，咖啡师多给一个可颂','面包师 / 咖啡师','面包师 ↔ 咖啡师'],
+  ['07:50','benchW','鸽子提前十分钟聚到奶奶的长椅','鸽子','鸽子 ↔ 奶奶'],
+  ['11:06','platform','父女下电车——电车只在海上转一圈，他们是从哪来的？','电车 / 车站摄像头','父亲 ↔ 女儿'],
+  ['13:40','cafeOut','女儿的画被风吹走，13:55 落在空房子门口','纸','女儿 ↔ 空房子'],
+  ['15:30','hDoor','父亲在空房子门口抬手想敲门，放下','父亲 / 纸','父亲 ↔ 空房子'],
+  ['16:25','barWin','女儿踮脚看酒吧的磨砂窗（小孩不能进）','女儿','女儿 ↔ 酒吧'],
+  ['17:00','townHall','B 按下傍晚广播，学校放学','B / 喇叭','B ↔ 全镇'],
+  ['17:06','platform','女儿的发卡掉在站台','车站摄像头','女儿 ↔ 猫'],
+  ['17:47','tower','凝视：全镇停下看镜头。看海的两人不转头；写作的人第一个转头；父女这时在海上的电车里','任意','全镇'],
+  ['18:22','carTop','护士下班在公寓前蹲下来摸猫','护士 / 猫','护士 ↔ 猫'],
+  ['19:20','cafeBack','咖啡师换了卫衣在后门喂猫（第一次可能认不出是她）','猫','咖啡师 ↔ 猫'],
+  ['20:00','tower','钟表店主在钟塔下对表——塔钟和他店里唯一准的那个钟，差了一点','钟表店主','钟表店 ↔ 钟塔'],
+  ['20:00','platform','猫叼走站台上的发卡','猫','猫 ↔ 发卡'],
+  ['21:20','stop1','帽衫男停了两次：一次看情侣，一次看护士的窗','帽衫男','帽衫男 ↔ 情侣 ↔ 护士'],
+  ['21:36','corner','情侣吵完，各自回家','B / A','A ↔ B'],
+  ['23:45','kStore','门口有人犹豫不进来，店员把灯调暗','店员','店员 ↔ ?'],
+].map(([t, p, w, v, l])=>({ t:hm(t), p, w, v, l }));
+
+const BANDS = [[2,5,'凌晨'],[5,8,'清晨'],[8,11,'上午'],[11,14,'午间'],[14,17,'下午'],[17,19,'黄昏'],[19,23,'夜晚'],[23,26,'深夜']];
+const bandOf = t => { const x = t < 2 ? t + 24 : t; return (BANDS.find(b=>x >= b[0] && x < b[1]) || BANDS[7])[2]; };
+
+/* ---- build each schedule's legs: when they set off, where from, how long the walk is */
+E.forEach(e=>{
+  let prev = null, o = 'c';
+  e.L = e.s.map(([ts, p, w, oo, flag], i)=>{
+    if (oo) o = oo;
+    const t0 = hm(ts); let r = null, t1 = t0;
+    if (prev && prev !== p && !PL[prev].hide && !PL[p].hide && flag !== 'tram'){ r = route(prev, p); t1 = t0 + r.len / e.v; }
+    const leg = { t0, t1, p, w, o, r, ts }; prev = p; return leg; });
+});
+function legAt(e, t){ let k = 0; for (let i=0;i<e.L.length;i++) if (e.L[i].t0 <= t) k = i; return e.L[k]; }
+function posAt(e, t){ const L = legAt(e, t); if (PL[L.p].hide) return null; if (L.r && t < L.t1) return { p:along(L.r, (t - L.t0) / (L.t1 - L.t0)), mv:true, L }; return { p:PL[L.p].at, mv:false, L }; }
+ITEMS.forEach(it=>{ it.K = it.k.map(([ts, a, o])=>({ t:hm(ts), a, o:o || {} })); });
+function itemAt(it, t){ let k = 0; it.K.forEach((x, i)=>{ if (x.t <= t) k = i; }); const K = it.K[k];
+  if (typeof K.a === 'object'){ if (K.a.ghost) return null; const q = posAt(EM[K.a.f], t); return q ? { p:q.p, who:EM[K.a.f].n } : null; }
+  if (PL[K.a].hide) return null;
+  if (K.o.from){ const r = route(K.o.from, K.a), dur = r.len / K.o.v; if (t < K.t + dur) return { p:along(r, (t - K.t) / dur), who:'风' }; }
+  return { p:PL[K.a].at, who:PL[K.a].n }; }
+
+/* ======================================================================
+   drawing
+   ====================================================================== */
+const R = $('R'), D = $('D'), EVL = $('EVL');
+let T = 6.5, FOCUS = null, playing = false;
+
+function drawRoutes(){
+  R.innerHTML = '';
+  E.forEach(e=>{
+    const on = !FOCUS || FOCUS === e.id; if (FOCUS && !on) return;
+    e.L.forEach(L=>{ if (!L.r) return; const d = P(L.r.pts);
+      if (FOCUS) mk(R, 'path', { d, fill:'none', stroke:'#fffdfa', 'stroke-width':6.5, 'stroke-linejoin':'round', 'stroke-linecap':'round' });
+      mk(R, 'path', { d, fill:'none', stroke:e.c, 'stroke-width':FOCUS ? 3 : 1.6, 'stroke-linejoin':'round', 'stroke-linecap':'round', opacity:FOCUS ? .95 : .38, 'stroke-dasharray':FOCUS && L.o === 'h' ? '2 4' : 'none' }); });
+    if (FOCUS){ // stops with their times
+      const seen = {};
+      e.L.forEach(L=>{ if (PL[L.p].hide) return; const k = L.p; seen[k] = (seen[k] || []).concat(L.ts); });
+      const boxes = [], tw = s => [...s].reduce((w, ch)=>w + (ch.charCodeAt(0) > 255 ? 10 : 5.6), 0);
+      Object.entries(seen).forEach(([k, ts])=>{ const [x, y] = PL[k].at;
+        mk(R, 'circle', { cx:x, cy:y, r:4.5, fill:'#fffdfa', stroke:e.c, 'stroke-width':2 });
+        const txt = PL[k].n + '  ' + (ts.length > 3 ? ts.slice(0, 3).join(' · ') + ' …' : ts.join(' · ')), w = tw(txt);
+        // try a few spots around the stop until the label doesn't sit on one already placed
+        const tries = [[8,-6],[8,14],[-8 - w,-6],[-8 - w,14],[8,-20],[8,28],[-8 - w,-20],[-8 - w,28]];
+        let [ox, oy] = tries[0];
+        for (const [tx, ty] of tries){ const b = [x + tx, y + ty - 10, w, 13]; if (!boxes.some(c=>b[0] < c[0] + c[2] && b[0] + b[2] > c[0] && b[1] < c[1] + c[3] && b[1] + b[3] > c[1])){ [ox, oy] = [tx, ty]; break; } }
+        boxes.push([x + ox, y + oy - 10, w, 13]);
+        mk(R, 'text', { x:x + ox, y:y + oy, 'font-size':10, 'font-weight':600, fill:e.c, stroke:'#fffdfa', 'stroke-width':3.2, 'paint-order':'stroke' }, txt); });
+      if (e.L.some(L=>L.ts && e.s.find(s=>s[0] === L.ts && s[4] === 'tram'))) // they come and go by tram: show the tram's loop over the sea
+        mk(R, 'path', { d:'M206 410 L200 600 L715 600 L790 600 C 860 600, 865 520, 815 520 C 770 520, 770 600, 790 600', fill:'none', stroke:e.c, 'stroke-width':2, 'stroke-dasharray':'2 5', opacity:.8 });
+    }
+  });
+}
+
+function drawNow(){
+  const t = T;
+  $('tt').textContent = fmt(t); $('tt2').textContent = fmt(t); $('tb').textContent = bandOf(t); $('ts').value = t;
+  // darken the map at night
+  const dark = t < 5 ? .32 : t < 6.5 ? .32 * (6.5 - t) / 1.5 : t < 18 ? 0 : t < 20 ? .32 * (t - 18) / 2 : .32;
+  $('night').setAttribute('opacity', dark.toFixed(3));
+
+  // dots: spread anyone standing on the same spot
+  D.innerHTML = ''; const spots = {};
+  const list = [];
+  E.forEach(e=>{ const q = posAt(e, t); if (!q) return; list.push({ e, q }); });
+  list.forEach(o=>{ const k = Math.round(o.q.p[0]/7) + ',' + Math.round(o.q.p[1]/7); (spots[k] = spots[k] || []).push(o); });
+  Object.values(spots).forEach(g=>g.forEach((o, i)=>{ if (g.length > 1){ const a = i / g.length * Math.PI*2 - Math.PI/2, r = 5 + g.length*1.2; o.x = o.q.p[0] + Math.cos(a)*r; o.y = o.q.p[1] + Math.sin(a)*r; } else { o.x = o.q.p[0]; o.y = o.q.p[1]; } }));
+  list.forEach(({ e, q, x, y })=>{
+    const dim = FOCUS && FOCUS !== e.id, inside = !q.mv && PL[q.L.p].in, gg = mk(D, 'g', { opacity:dim ? .28 : 1, style:'cursor:pointer' });
+    gg.addEventListener('click', ()=>setFocus(e.id));
+    const r = FOCUS === e.id ? 8.5 : 6.5;
+    mk(gg, 'circle', { cx:x, cy:y, r:r + 1.6, fill:'#fffdfa' });
+    mk(gg, 'circle', { cx:x, cy:y, r, fill:inside ? '#fffdfa' : e.c, stroke:e.c, 'stroke-width':inside ? 2.2 : 0 });
+    mk(gg, 'text', { x, y:y + 3.4, 'text-anchor':'middle', 'font-size':FOCUS === e.id ? 9.5 : 8, 'font-weight':700, fill:inside ? e.c : '#fff' }, e.n[0] === '恋' ? e.n.slice(-1) : e.n[0]);
+    if (!dim && (FOCUS === e.id || !FOCUS && q.mv)) mk(gg, 'text', { x:x + r + 3, y:y - r + 2, 'font-size':10, 'font-weight':600, fill:e.c, stroke:'#fffdfa', 'stroke-width':3, 'paint-order':'stroke' }, e.n);
+  });
+  ITEMS.forEach(it=>{ const q = itemAt(it, t); if (!q) return; const [x, y] = q.p, s = 4.5;
+    mk(D, 'path', { d:`M${x+9} ${y-9-s} l${s} ${s} l${-s} ${s} l${-s} ${-s} Z`, fill:it.c, stroke:'#3e3550', 'stroke-width':1, opacity:FOCUS ? .5 : 1 });
+    mk(D, 'text', { x:x + 15, y:y - 6, 'font-size':9, fill:'#3e3550', stroke:'#fffdfa', 'stroke-width':2.6, 'paint-order':'stroke' }, it.n); });
+
+  // events happening now: a ring that fades over 30 game-minutes
+  EVL.innerHTML = '';
+  EVENTS.forEach(ev=>{ const dt = t - ev.t; if (dt < -0.05 || dt > 0.5) return; const [x, y] = PL[ev.p].at, f = Math.max(0, dt) / 0.5;
+    mk(EVL, 'circle', { cx:x, cy:y, r:14 + f*26, fill:'none', stroke:'#c0587a', 'stroke-width':2.5, opacity:1 - f });
+    mk(EVL, 'circle', { cx:x, cy:y, r:12, fill:'#c0587a', opacity:.14 }); });
+
+  // side: who is where right now
+  const now = $('now'); now.innerHTML = '';
+  E.forEach(e=>{ const L = legAt(e, t), q = posAt(e, t), li = document.createElement('li');
+    if (q && q.mv) li.className = 'mv';
+    const where = PL[L.p].hide ? '不在镇上' : PL[L.p].n;
+    li.innerHTML = `<span class="dot" style="background:${e.c}"></span><b>${e.n}</b><span><span class="w">${where}</span>${e.g === '人' ? `<span class="ot ${L.o}">${{ c:'便服', w:'工作服', h:'家居' }[L.o]}</span>` : ''}<br>${L.w}</span>`;
+    if (FOCUS && FOCUS !== e.id) li.style.opacity = .45;
+    li.addEventListener('click', ()=>setFocus(e.id)); now.appendChild(li); });
+
+  // events list highlight + focus table highlight + gantt needle
+  document.querySelectorAll('#evs li').forEach((li, i)=>{ const dt = t - EVENTS[i].t; li.classList.toggle('hot', dt >= -0.05 && dt <= 0.5); });
+  if (FOCUS){ const e = EM[FOCUS], L = legAt(e, t); document.querySelectorAll('#focus tr').forEach((tr, i)=>tr.classList.toggle('cur', e.L[i] === L)); }
+  const nx = GX(t); $('needle').setAttribute('x1', nx); $('needle').setAttribute('x2', nx);
+}
+
+function setFocus(id){
+  FOCUS = FOCUS === id ? null : id;
+  document.querySelectorAll('#who button').forEach(b=>b.classList.toggle('on', b.dataset.id === (FOCUS || '')));
+  const box = $('focus'); box.innerHTML = '';
+  if (FOCUS){ const e = EM[FOCUS];
+    box.innerHTML = `<div class="card"><h3><span class="dot" style="background:${e.c}"></span>${e.n}</h3><div class="meta">${e.job}</div>
+      <div style="font-size:12.5px"><b>小习惯</b>：${e.habit}<br><b>和谁有交集</b>：${e.meet}</div>
+      <table class="sch">${e.L.map(L=>`<tr><td>${L.ts}</td><td>${PL[L.p].n}</td><td>${L.w}${e.g === '人' ? `<span class="ot ${L.o}">${{ c:'便服', w:'工作服', h:'家居' }[L.o]}</span>` : ''}</td></tr>`).join('')}</table></div>`;
+    box.querySelectorAll('tr').forEach((tr, i)=>tr.addEventListener('click', ()=>{ T = e.L[i].t0 + 0.01; drawNow(); }));
+  }
+  drawRoutes(); drawGantt(); drawNow();
+}
+
+/* ---- gantt: one row per character, 0–24 h */
+const GW = 1400, GL = 112, GR = 12, RH = 21;
+const GX = t => GL + t / 24 * (GW - GL - GR);
+function drawGantt(){
+  const g = $('g'); g.innerHTML = '';
+  const rows = [...E.filter(e=>e.g === '人'), null, ...E.filter(e=>e.g === '动物'), null, ...ITEMS];
+  const top = 34, H = top + rows.length * RH + 10;
+  g.setAttribute('viewBox', `0 0 ${GW} ${H}`);
+  // time bands and hour grid
+  BANDS.forEach(([a, b, n], i)=>{ const x0 = GX(Math.min(a, 24)), x1 = GX(Math.min(b, 24)); mk(g, 'rect', { x:x0, y:0, width:x1 - x0, height:H, fill:i % 2 ? '#faf6f1' : '#f5eff4' }); mk(g, 'text', { x:(x0 + x1)/2, y:12, 'text-anchor':'middle', 'font-size':11, fill:'#7c7290' }, n); });
+  mk(g, 'rect', { x:GX(0), y:0, width:GX(2) - GX(0), height:H, fill:'#f5eff4' }); mk(g, 'text', { x:(GX(0) + GX(2))/2, y:12, 'text-anchor':'middle', 'font-size':11, fill:'#7c7290' }, '深夜');
+  for (let h=0; h<=24; h++){ mk(g, 'line', { x1:GX(h), y1:18, x2:GX(h), y2:H, stroke:'#e6dce8', 'stroke-width':h % 6 ? .6 : 1.2 }); if (h < 24) mk(g, 'text', { x:GX(h) + 2, y:28, 'font-size':10, fill:'#9a90ab' }, String(h).padStart(2, '0')); }
+  rows.forEach((e, i)=>{
+    const y = top + i * RH; if (!e) return;
+    const dim = FOCUS && FOCUS !== e.id ? .3 : 1, row = mk(g, 'g', { opacity:dim });
+    mk(row, 'circle', { cx:10, cy:y + 8, r:5, fill:e.c });
+    mk(row, 'text', { x:20, y:y + 12, 'font-size':12, 'font-weight':FOCUS === e.id ? 700 : 500, fill:'#3e3550' }, e.n);
+    if (e.K){ // item row: who holds it
+      e.K.forEach((K, j)=>{ const t1 = j < e.K.length - 1 ? e.K[j+1].t : 24, x0 = GX(K.t), x1 = GX(t1);
+        let col = '#e9e3ee', txt = '';
+        if (typeof K.a === 'object'){ col = K.a.ghost ? '#f3eef3' : EM[K.a.f].c; txt = K.a.ghost ? '' : EM[K.a.f].n; } else if (!PL[K.a].hide){ col = '#d8cfe0'; txt = PL[K.a].n; } else return;
+        mk(row, 'rect', { x:x0, y:y + 2, width:x1 - x0, height:13, rx:3, fill:col, opacity:typeof K.a === 'object' ? .55 : 1 });
+        if (x1 - x0 > 40) mk(row, 'text', { x:x0 + 4, y:y + 12, 'font-size':10, fill:'#3e3550' }, txt); });
+      return; }
+    const homeish = p => /家|楼上|睡/.test(PL[p].n) || p === 'aptN' || p === 'apS' || p === 'shed' || p === 'nanaDoor';
+    e.L.forEach((L, j)=>{ if (PL[L.p].hide) return; const tEnd = j < e.L.length - 1 ? e.L[j+1].t0 : 24;
+      if (L.t1 > L.t0) mk(row, 'rect', { x:GX(L.t0), y:y + 2, width:Math.max(1, GX(Math.min(L.t1, tEnd)) - GX(L.t0)), height:11, fill:'#fff', stroke:e.c, 'stroke-width':.8 });
+      const s0 = Math.min(L.t1, tEnd), x0 = GX(s0), x1 = GX(tEnd); if (x1 - x0 < .5) return;
+      const work = L.o === 'w' || e.g === '动物' && !homeish(L.p), home = homeish(L.p) && !work;
+      mk(row, 'rect', { x:x0, y:y + 2, width:x1 - x0, height:11, fill:home ? '#e9e3ee' : e.c, opacity:home ? 1 : work ? .9 : .4 });
+      if (x1 - x0 > 46) mk(row, 'text', { x:x0 + 3, y:y + 11, 'font-size':9.5, fill:home || !work ? '#3e3550' : '#fff' }, PL[L.p].n.replace(/（.*?）/g, ''));
+      if (e.g === '人') mk(row, 'rect', { x:GX(L.t0), y:y + 14, width:GX(tEnd) - GX(L.t0), height:3, fill:{ c:'#9fb8dc', w:'#3e3550', h:'#efb3c6' }[L.o] }); });
+  });
+  // events along the top
+  EVENTS.forEach(ev=>{ const x = GX(ev.t); mk(g, 'path', { d:`M${x} 15 l4 4 l-4 4 l-4 -4 Z`, fill:'#c0587a' }); });
+  mk(g, 'line', { id:'needle', x1:GX(T), y1:14, x2:GX(T), y2:H, stroke:'#c0587a', 'stroke-width':1.6 });
+  g.onclick = ev=>{ const pt = g.createSVGPoint(); pt.x = ev.clientX; pt.y = ev.clientY; const p = pt.matrixTransform(g.getScreenCTM().inverse()); if (p.x >= GL){ T = Math.max(0, Math.min(23.99, (p.x - GL) / (GW - GL - GR) * 24)); drawNow(); } };
+}
+
+/* ---- side panel text */
+const who = $('who');
+[['', '全部', '#3e3550'], ...E.map(e=>[e.id, e.n, e.c])].forEach(([id, n, c])=>{ const b = document.createElement('button'); b.dataset.id = id; b.innerHTML = (id ? `<span class="dot" style="background:${c}"></span>` : '') + n; if (!id) b.classList.add('on'); b.onclick = ()=>id ? setFocus(id) : (FOCUS && setFocus(FOCUS)); who.appendChild(b); });
+const bands = $('bands');
+[['00:30','深夜 00:30'],['02:00','凌晨 02:00'],['04:30','清晨 04:30'],['07:15','早上 07:15'],['11:06','11:06 父女来'],['13:40','13:40'],['15:30','15:30'],['17:00','17:00 广播'],['17:47','17:47 凝视'],['19:20','19:20'],['21:30','21:30']].forEach(([t, n])=>{ const b = document.createElement('button'); b.textContent = n; b.onclick = ()=>{ T = hm(t); drawNow(); }; bands.appendChild(b); });
+const evs = $('evs');
+EVENTS.forEach(ev=>{ const li = document.createElement('li'); li.innerHTML = `<span class="tm">${fmt(ev.t)}</span><b>${PL[ev.p].n}</b>　${ev.w}<br><span class="vw">最好的视角：${ev.v}　·　照片连到：${ev.l}</span>`; li.onclick = ()=>{ T = ev.t; drawNow(); }; evs.appendChild(li); });
+ITEMS.forEach(it=>{ const li = document.createElement('li'); li.innerHTML = `<b style="color:${it.c === '#f2c94c' ? '#b08a10' : it.c}">${it.n}</b>：${it.txt}`; $('items').appendChild(li); });
+{ const li = document.createElement('li'); li.className = 'note'; li.style.listStyle = 'none'; li.textContent = '如果每天完全一样地循环：11:06 以后奶奶口袋里和女儿头上会同时各有一只发卡；A 晚上 19:00 手上还戴着戒指，而乌鸦窝里也有一只。可以当成 bug 藏起来，也可以当成最深的一条线索。'; $('items').appendChild(li); }
+[
+  ['父女怎么来的', '原来是"坐公交进城"。v3 里电车和公交都只在镇里绕圈，所以改成：<b>11:06 从电车上下来</b>——这班电车刚从海上转一圈回来。他们从哪来，成了一个谜。17:47 凝视时，他们正坐在海上掉头的电车里。'],
+  ['父亲去哪找人', '原来的 h2 改成 v3 的<b>空房子 H</b>（北边死胡同尽头）。女儿的画被风吹到它门口，父亲捡画时才走进那条死胡同——像是画把他带过去的。'],
+  ['恋人 B 有了工作', '"一个上班、一个在家"保留：<b>B 在镇公所上班</b>，17:00 的傍晚广播是她按的；<b>A 在家工作</b>。B 下班直接去花店，还穿着上班的衣服。'],
+  ['鸭子和面包师', '海边没有安静的地方了（港口、鱼市），鸭子搬到<b>公园池塘 N</b>；面包师 04:30 从拱廊走下去喂。'],
+  ['"看日落"', '海在东边，太阳从西边的山落下，在海边看不到日落。改成看<b>海上那条粉色的天</b>（日落后东边天空的粉色带），18:30 灯塔亮起才回家。所以 17:47 他们背对着钟塔。'],
+  ['乌鸦的窝', '放在<b>港口摄像头杆</b>上（v3 码头边有一个摄像头）。'],
+  ['新角色', '<b>老医生</b>（诊所）、<b>酒保</b>（酒吧）、<b>钟表店主</b>（20:00 去钟塔对表）、<b>老渔夫</b>（防波堤钓鱼 + 鱼市早市）。'],
+  ['新交集', '酒保 02:10 回家走电车街 → 港口路，正好路过亮着的洗衣房，成了 02:00 那件小孩裙子的第二个目击者；护士 18:22 下班和去咖啡店后门的猫在公寓前擦肩。'],
+  ['小孩不进酒吧', '镇上唯一的小孩是女儿（另外还有放学的小学生群）。女儿只走到酒吧后巷的窗外；路线算法里酒吧是"大人才能进"的地点（做的时候加一个标记）。'],
+].forEach(([a, b])=>{ const li = document.createElement('li'); li.innerHTML = `<b>${a}</b>：${b}`; $('chg').appendChild(li); });
+[
+  '时间快慢：这张图的走路时间是真实的（横穿全镇约 3 分钟）。游戏里 1 小时 = 10 秒，走路会变成"瞬间"。要不要在游戏里让人走得比时钟慢一点（比如 1 小时 = 30–60 秒）？',
+  '发卡 / 戒指的"同一天里出现两次"要不要保留成线索？',
+  '父女从哪来：永远不解释，还是让电车在海上掉头那一段可以被某个视角看到？',
+  '小学（E）要不要一个老师角色？现在只算成放学的学生群（07:50 上学、17:00 放学）。',
+  '路人群众要不要也画进这张图（上班族 / 学生 / 慢跑的），还是只保留有名字的角色？',
+].forEach(t=>{ const li = document.createElement('li'); li.textContent = t; $('ask').appendChild(li); });
+
+/* ---- time controls */
+$('ts').addEventListener('input', e=>{ T = +e.target.value; drawNow(); });
+let last = 0;
+function tick(ts){ if (!playing) return; const dt = last ? (ts - last) / 1000 : 0; last = ts; T = (T + dt * 0.5) % 24; drawNow(); requestAnimationFrame(tick); }
+$('play').onclick = ()=>{ playing = !playing; $('play').textContent = playing ? '❚❚ 暂停' : '▶ 播放'; $('play').classList.toggle('on', playing); if (playing){ last = 0; requestAnimationFrame(tick); } };
+
+drawRoutes(); drawGantt(); drawNow();
+window.__dbg = { E, PL, route, NODES };
+</script>
+</body>
+</html>
