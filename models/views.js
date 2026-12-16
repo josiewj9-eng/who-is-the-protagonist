@@ -77,6 +77,19 @@ addCam('C68', [71.6, 3.4, 24.4], [75.0, 0.5, 20.0], { fov:58, ir:true, icon:'sea
 addCam('C69', [28.4, 3.4, 1.0], [32.6, 0.6, -1.4], { fov:68, icon:'arcade' });                              // batch 7: the clock shop and the bicycle repair
 addCam('C70', [56.0, 3.3, 0.0], [60.8, 0.6, 2.2], { fov:58, icon:'arcade' });                              // batch 7: the stationer
 addCam('C71', [-54.2, 3.4, 45.0], [-51.8, 0.6, 49.8], { fov:60, ir:true, icon:'alley' });                  // batch 7: the bar alley (the water, the parcel)
+addCam('C72', [9.6, 3.4, -12.4], [19.0, 0.6, -14.6], { fov:60, icon:'office' });                         // batch 8: the office's colonnade and its steps
+addCam('C73', [14.4, 3.4, -30.6], [20.2, 0.4, -32.6], { fov:58, ir:true, icon:'street' });                // batch 8: the north road's kerb
+addCam('C74', [4.6, 3.6, 4.0], [12.0, 0.6, -1.4], { fov:60, icon:'plaza' });                               // batch 8: the plaza's east side and the arcade's east gate
+addCam('C75', [-50.8, 3.4, -3.8], [-47.2, 0.6, 1.4], { fov:60, icon:'station' });                         // batch 8: the cherry tree before the station
+addCam('C76', [-37.0, 3.4, 3.6], [-31.0, 0.6, -0.8], { fov:62, icon:'arcade' });                       // batch 9: the west arcade (the books across the street, the grocer)
+addCam('C77', [17.6, 3.4, -1.4], [22.8, 0.6, 2.2], { fov:60, icon:'arcade' });                             // batch 9: the deli
+addCam('C78', [43.2, 3.4, -1.2], [48.4, 0.6, 2.0], { fov:60, icon:'arcade' });                             // batch 9: the sweet shop
+addCam('C79', [-36.2, 3.4, 1.2], [-40.6, 0.6, -1.8], { fov:60, icon:'arcade' });                       // batch 9: the west corner bookshop
+addCam('C80', [19.4, 3.4, 32.6], [25.8, 0.4, 28.6], { fov:60, ir:true, icon:'house' });                     // batch 10: the pots at H19 and H20
+addCam('C81', [-10.2, 3.4, 53.8], [-14.0, 0.5, 50.0], { fov:58, icon:'park' });                           // batch 10: the park bench (the chess friends)
+addCam('C82', [45.8, 3.4, 32.6], [50.1, 0.5, 28.6], { fov:58, ir:true, icon:'house' });                    // batch 10: the two chairs at H21's door
+addCam('C83', [-15.8, 3.4, 32.8], [-20.0, 0.4, 29.2], { fov:58, icon:'street' });                          // batch 10: the corner of the south houses
+addCam('C84', [-25.0, 3.4, -32.0], [-29.4, 0.4, -28.4], { fov:58, ir:true, icon:'house' });               // batch 10: R19's door (the plate)
 addCam('C66', [3.2, 3.4, 41.0], [8.4, 0.6, 45.4], { fov:58, ir:true, icon:'store' });                       // batch 6: the store's counter and its door (E11, the shift)
 addCam('C65', [-4.6, 3.6, -3.4], [0.6, 0.4, -9.4], { fov:56, icon:'plaza' });                            // batch 5: the plaza's north bench (K01: the ring, the bread)
 C.WORLD.buildNav();
@@ -459,7 +472,7 @@ const FS = `
 precision highp float;
 uniform sampler2D tCur; uniform sampler2D tPrevScene; uniform sampler2D tPrevOut; uniform sampler2D tDepth; uniform sampler2D tRaw, tSnapA, tSnapB;
 uniform vec2 uRes; uniform float uTime, uMode, uNear, uFar, uFocus, uAperture, uWind, uAspect, uSpin, uIR, uZoom, uBarrel, uSignal, uWarm, uGrade, uDream;
-uniform float uWarmK, uEmpty, uComic, uFlip, uSnapK; uniform vec4 uRect; uniform vec3 uBubble;
+uniform float uWarmK, uEmpty, uComic, uFlip, uSnapK, uGradeCut; uniform vec4 uRect; uniform vec3 uBubble;
 uniform float uFx, uFk; uniform vec4 uFa, uFb, uFc;
 uniform vec3 uPal[16];
 varying vec2 vUv;
@@ -607,7 +620,7 @@ void main(){
   // the dream grade: lavender in the shadows, pink-white in the light, soft contrast
   float LL = luma(col);
   vec3 dg = mix(col, vec3(LL), 0.06)*0.86 + vec3(0.085,0.065,0.13)*(1.0-LL) + vec3(0.05,0.025,0.045)*LL;
-  col = mix(col, dg, uGrade*(1.0 - uDream*0.9));
+  col = mix(col, dg, uGrade*(1.0 - uGradeCut)*(1.0 - uDream*0.9));
   col = mix(col, col*vec3(1.1,1.0,0.86) + vec3(0.03,0.015,0.0), uWarm);
   // K07 (specs): the page — one live frame, two still frames from earlier, an empty balloon, a page that turns by itself
   if (uComic > 0.001){ vec2 px2 = gl_FragCoord.xy; vec3 page = vec3(0.99, 0.97, 0.94); vec2 a = (vUv - uRect.xy)/(uRect.zw - uRect.xy); vec3 pc = page;
@@ -656,7 +669,7 @@ const post = new THREE.ShaderMaterial({ vertexShader:VS, fragmentShader:FS, dept
   tCur:{value:null}, tPrevScene:{value:null}, tPrevOut:{value:null}, tDepth:{value:null}, tRaw:{value:null}, tSnapA:{value:null}, tSnapB:{value:null}, uRes:{value:new THREE.Vector2(1,1)},
   uTime:{value:0}, uMode:{value:0}, uNear:{value:0.1}, uFar:{value:200}, uFocus:{value:1}, uAperture:{value:0},
   uWind:{value:0}, uAspect:{value:1}, uSpin:{value:0}, uIR:{value:0}, uZoom:{value:1}, uBarrel:{value:0.06}, uSignal:{value:1}, uWarm:{value:0}, uGrade:{value:1}, uDream:{value:0},
-  uFx:{value:0}, uFk:{value:0}, uFa:{value:new THREE.Vector4()}, uFb:{value:new THREE.Vector4()}, uFc:{value:new THREE.Vector4()}, uWarmK:{value:0}, uEmpty:{value:0}, uComic:{value:0}, uFlip:{value:0}, uSnapK:{value:0}, uRect:{value:new THREE.Vector4(0, 0, 1, 1)}, uBubble:{value:new THREE.Vector3(-1, -1, 0)}, uPal:{value:PAL} } });
+  uFx:{value:0}, uFk:{value:0}, uFa:{value:new THREE.Vector4()}, uFb:{value:new THREE.Vector4()}, uFc:{value:new THREE.Vector4()}, uWarmK:{value:0}, uEmpty:{value:0}, uComic:{value:0}, uFlip:{value:0}, uSnapK:{value:0}, uGradeCut:{value:0}, uRect:{value:new THREE.Vector4(0, 0, 1, 1)}, uBubble:{value:new THREE.Vector3(-1, -1, 0)}, uPal:{value:PAL} } });
 const blit = new THREE.ShaderMaterial({ vertexShader:VS, fragmentShader:FSB, depthTest:false, depthWrite:false, uniforms:{ tOut:{value:null}, uTime:{value:0}, uAspect:{value:1}, uOpen:{value:0}, uTMode:{value:3}, uGrain:{value:0.012} } });
 const copyM = new THREE.ShaderMaterial({ vertexShader:VS, fragmentShader:`uniform sampler2D t; varying vec2 vUv; void main(){ gl_FragColor = vec4(texture2D(t, vUv).rgb, 1.0); }`, uniforms:{ t:{ value:null } }, depthTest:false, depthWrite:false });
 const fxMat = post;                                            // (the inner worlds below set their uniforms on index's post pass)
@@ -668,10 +681,11 @@ function rts(){ const v = renderer.getDrawingBufferSize(new THREE.Vector2()); if
 const S = { fD:0.1, mode:2, barrel:0.06, ir:0, signal:1 };
 function finalFn(shown, rawTex, depth, c){ rts(); const U = post.uniforms;
   U.tCur.value = shown; U.tRaw.value = rawTex; U.tDepth.value = depth; U.tPrevScene.value = RT.scene[1 - RT.fi].texture; U.tPrevOut.value = RT.out[1 - RT.oi].texture;
-  U.uNear.value = c.near; U.uFar.value = c.far; U.uRes.value.set(RT.w, RT.h); U.uAspect.value = RT.w/Math.max(1, RT.h); U.uTime.value = performance.now()/1000;
+  U.uNear.value = c.near; U.uFar.value = c.far; U.uRes.value.set(RT.w, RT.h); U.uGradeCut.value = C.PIX ? C.PIX.P.k*C.PIX.P.gradeCut : 0; U.uAspect.value = RT.w/Math.max(1, RT.h); U.uTime.value = performance.now()/1000;
   quad.material = post; renderer.setRenderTarget(RT.out[RT.oi]); renderer.render(qScene, qCam);
   if (Math.round(U.uMode.value) === 1){ copyM.uniforms.t.value = shown; quad.material = copyM; renderer.setRenderTarget(RT.scene[RT.fi]); renderer.render(qScene, qCam); }   // only the cat and the dog look back a frame
-  blit.uniforms.tOut.value = RT.out[RT.oi].texture; blit.uniforms.uTime.value = U.uTime.value; blit.uniforms.uAspect.value = U.uAspect.value; blit.uniforms.uOpen.value = tr.open;
+  let shownOut = RT.out[RT.oi].texture; if (C.PIX) shownOut = C.PIX.run(shownOut, depth, c, { cctv:V.kind === 'cam' && !SHOW.on, dream:U.uDream.value, comic:U.uComic.value });   // optional pixel pass (pixel2-test.html)
+  blit.uniforms.tOut.value = shownOut; blit.uniforms.uTime.value = U.uTime.value; blit.uniforms.uAspect.value = U.uAspect.value; blit.uniforms.uOpen.value = tr.open;
   blit.uniforms.uTMode.value = tr.phase === 'close' ? TRANS[KIND[kindOf(tr.next.kind, tr.next.id)].trans][2] : tr.mode; blit.uniforms.uGrain.value = V.kind === 'cam' && !SHOW.on ? 0.05 : 0.01;   // (index 0.022: under the oil paint its noise vanished; the camera keeps a visible grain)
   quad.material = blit; renderer.setRenderTarget(null); renderer.render(qScene, qCam); RT.fi = 1 - RT.fi; RT.oi = 1 - RT.oi; }
 C.FINAL.fx = () => finalFn;

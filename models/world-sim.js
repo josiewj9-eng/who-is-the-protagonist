@@ -135,8 +135,18 @@ export function createWorldSim({ THREE, scene, bounds, baseFloor, roadCost = () 
     DOORS.forEach(d=>{ if (d.sealed) return; for (let t = -d.w/2 + 0.25; t <= d.w/2 - 0.25 + 1e-6; t += cell*0.5) for (let o = -0.6; o <= 0.6; o += cell*0.5){
       const x = d.cx + (d.along === 'x' ? t : d.nx*o), z = d.cz + (d.along === 'x' ? d.nz*o : t), k = idx(ci(x), cj(z)); if (k < 0) continue;
       if (Math.abs(o) < 0.3) { NAV[k] = 2; DOORCELL[k] = d.id; } else if (NAV[k] === 1 && freeAt(x, z, 0.2)) NAV[k] = 0; } });
+    // v6 rule 1 (2026-12-16) — keep off the walls: a free cell right by a blocked one costs more (+1.6 for the first ring,
+    // +0.5 for the second), so a route runs down the middle of a pavement instead of brushing the house fronts, posts and
+    // shop windows. Door cells and the 1.5 m in front of a door are exempt (one has to go close to go in).
+    WALLC.fill(0); const D1 = new Uint8Array(NX*NZ).fill(9), q = [];
+    for (let k=0;k<NX*NZ;k++) if (NAV[k] === 1){ D1[k] = 0; q.push(k); }
+    for (let h = 0; h < q.length; h++){ const k = q[h], d = D1[k]; if (d >= 2) continue; const i = k % NX, j = Math.floor(k/NX);
+      for (let di=-1;di<=1;di++) for (let dj=-1;dj<=1;dj++){ const n = idx(i + di, j + dj); if (n < 0 || D1[n] <= d + 1) continue; D1[n] = d + 1; q.push(n); } }
+    for (let k=0;k<NX*NZ;k++){ if (NAV[k] === 1 || D1[k] > 2) continue; const x = X0 + ((k % NX) + 0.5)*cell, z = Z0 + (Math.floor(k/NX) + 0.5)*cell;
+      if (globalThis.__RULES_OFF || NAV[k] === 2 || nearestDoor(x, z, 1.5)) continue; WALLC[k] = D1[k] === 1 ? 1.6 : 0.5; }
     let free = 0; for (let k=0;k<NX*NZ;k++) if (NAV[k] !== 1) free++; return { cells:NX*NZ, free };
   }
+  const WALLC = new Float32Array(NX*NZ), TRAF = new Float32Array(NX*NZ);   // round 2: TRAF, how walked a cell has been lately (life-v6 adds and fades it)
   const passable = (k) => k >= 0 && NAV[k] !== 1;
   function path(ax, az, bx, bz, maxIter = 120000){
     let s = idx(ci(ax), cj(az)), g = idx(ci(bx), cj(bz)); if (s < 0 || g < 0) return null;
@@ -152,13 +162,13 @@ export function createWorldSim({ THREE, scene, bounds, baseFloor, roadCost = () 
         if (di && dj && (!passable(idx(i + di, j)) || !passable(idx(i, j + dj)))) continue;                               // no cutting corners
         if (Math.abs(FLOOR[n] - FLOOR[k]) > step) continue;
         if ((NAV[n] === 2 || NAV[k] === 2) && di && dj) continue;                                                           // straight through doors
-        const w = (di && dj ? 1.414 : 1)*Math.max(COST[n], 1), ng = G[k] + w; if (ng < G[n]){ G[n] = ng; P[n] = k; push(n, ng + h(n)); } } }
+        const w = (di && dj ? 1.414 : 1)*(Math.max(COST[n], 1) + WALLC[n] + Math.min(TRAF[n], 0.7)), ng = G[k] + w; if (ng < G[n]){ G[n] = ng; P[n] = k; push(n, ng + h(n)); } } }
     if (P[g] < 0 && g !== s) return null;
     const cells = []; for (let k = g; k >= 0; k = P[k]){ cells.push(k); if (k === s) break; } cells.reverse();
     // string-pulling: keep a cell only when the straight line past it would leave the free cells, change cost class or cross a door
     const pt = (k) => [X0 + (k % NX + 0.5)*cell, Z0 + (Math.floor(k/NX) + 0.5)*cell];
-    const los = (a, b) => { const [x0, z0] = pt(a), [x1, z1] = pt(b), n = Math.ceil(Math.hypot(x1 - x0, z1 - z0)/(cell*0.4)); const c0 = COST[a];
-      for (let t=1;t<n;t++){ const k = idx(ci(x0 + (x1 - x0)*t/n), cj(z0 + (z1 - z0)*t/n)); if (!passable(k) || NAV[k] === 2 || Math.abs(COST[k] - c0) > 0.5 || Math.abs(FLOOR[k] - FLOOR[a]) > step) return false; } return true; };
+    const los = (a, b) => { const [x0, z0] = pt(a), [x1, z1] = pt(b), n = Math.ceil(Math.hypot(x1 - x0, z1 - z0)/(cell*0.4)); const c0 = COST[a], wl = Math.max(WALLC[a], WALLC[b]);
+      for (let t=1;t<n;t++){ const k = idx(ci(x0 + (x1 - x0)*t/n), cj(z0 + (z1 - z0)*t/n)); if (!passable(k) || NAV[k] === 2 || Math.abs(COST[k] - c0) > 0.5 || Math.abs(FLOOR[k] - FLOOR[a]) > step || WALLC[k] > wl + 0.2) return false; } return true; };
     const out = [cells[0]]; let a = 0;
     for (let i = 2; i < cells.length; i++){ if (!los(cells[a], cells[i]) || NAV[cells[i-1]] === 2){ out.push(cells[i-1]); a = i - 1; } }
     out.push(cells[cells.length - 1]);
@@ -192,6 +202,6 @@ export function createWorldSim({ THREE, scene, bounds, baseFloor, roadCost = () 
     dbg.renderOrder = 50; dbg.userData.keep = true; dbg.userData.noCollide = true; scene.add(dbg); }
 
   function penetration(x, z, r, f){ let worst = 0, who = null; near(x, z, r + 0.5, c=>{ if (!blocks(c, f)) return; const q = distOBB(c, x, z), p = q.d > 0 ? r - q.d : r + q.pen; if (p > worst){ worst = p; who = c; } }); return { depth:worst, c:who }; }
-  return { penetration, NX, NZ, cell, X0, Z0, FLOOR, NAV, COL, DOORS, floorAt, baseAt, collect, addCollider, addRamp, setFloorRect, addDoor, doorTick, nearestDoor, doorShut,
-    setDynamic, move, solveAt, freeAt, buildNav, path, doorOnLine, overlaps, debug, distOBB, blocks, near };
+  return { TRAF, penetration, NX, NZ, cell, X0, Z0, FLOOR, NAV, COL, DOORS, floorAt, baseAt, collect, addCollider, addRamp, setFloorRect, addDoor, doorTick, nearestDoor, doorShut,
+    setDynamic, move, solveAt, freeAt, buildNav, path, doorOnLine, overlaps, debug, distOBB, blocks, near, WALLC };
 }

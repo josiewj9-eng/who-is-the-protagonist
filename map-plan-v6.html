@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Watched Town Plan v6</title>
+<style>
+  :root {
+    --paper:#f6f1ec; --ink:#3e3550; --mute:#7c7290; --line:#d9cfe0;
+    --blue:#cfdff2; --blueD:#9fb8dc; --pink:#f4d3dc; --pinkD:#dfa3b4;
+    --stone:#fbf8f2; --grass:#d4e6cc; --water:#bcd6ee; --waterD:#93b7dc; --new:#c0587a;
+  }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--paper); color:var(--ink); font:14px/1.6 -apple-system, "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", sans-serif; }
+  .wrap { display:grid; grid-template-columns:minmax(0, 1fr) 400px; gap:24px; padding:24px; max-width:1500px; margin:0 auto; }
+  @media (max-width:1100px){ .wrap { grid-template-columns:1fr; padding:16px; } }
+  .map { background:#fffdfa; border:1px solid var(--line); border-radius:14px; padding:10px; position:sticky; top:16px; align-self:start; }
+  .map svg { width:100%; height:auto; display:block; }
+  .tools { display:flex; gap:8px; flex-wrap:wrap; margin:8px 4px 2px; font-size:12px; color:var(--mute); }
+  .tools label { display:flex; gap:4px; align-items:center; cursor:pointer; }
+  h1 { font-size:22px; font-weight:600; margin:0 0 4px; letter-spacing:.02em; }
+  h2 { font-size:15px; font-weight:600; margin:22px 0 8px; padding-bottom:4px; border-bottom:1px solid var(--line); }
+  .sub { color:var(--mute); margin:0 0 6px; }
+  .side p { margin:6px 0; }
+  ol, ul { margin:6px 0; padding-left:20px; } li { margin:3px 0; }
+  .legend { display:grid; grid-template-columns:22px 1fr; gap:6px 8px; align-items:center; font-size:13px; }
+  .sw { width:20px; height:14px; border-radius:3px; border:1px solid rgba(60,50,80,.25); }
+  .tag { display:inline-block; min-width:20px; height:20px; padding:0 5px; border-radius:10px; background:var(--ink); color:#fff; font-size:11px; text-align:center; line-height:20px; margin-right:4px; }
+  .tag.n { background:var(--new); }
+  .tag.c { background:#8a7aa8; }
+  .pl { list-style:none; padding:0; } .pl li { display:grid; grid-template-columns:30px 1fr; gap:4px; align-items:start; cursor:default; border-radius:6px; padding:1px 2px; }
+  .pl li:hover, .pl li.hi { background:#f1e6ee; }
+  .note { font-size:12px; color:var(--mute); }
+  .gone li { color:var(--mute); }
+  table { border-collapse:collapse; font-size:12.5px; width:100%; } td, th { border-bottom:1px solid var(--line); padding:3px 4px; text-align:left; vertical-align:top; } th { font-weight:600; color:var(--mute); }
+  .hl { stroke:#c0587a !important; stroke-width:.7 !important; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="map">
+    <svg id="m" viewBox="-104 -104 214 208" role="img" aria-label="小镇 v6 平面方案图">
+      <defs>
+        <pattern id="waves" width="6" height="3" patternUnits="userSpaceOnUse"><path d="M0 2 q1.5 -1.2 3 0 t3 0" fill="none" stroke="#a9c7e6" stroke-width=".25"/></pattern>
+        <pattern id="sand" width="3" height="3" patternUnits="userSpaceOnUse"><rect width="3" height="3" fill="#f1e6d2"/><circle cx=".8" cy="1" r=".18" fill="#dccaa8"/><circle cx="2.2" cy="2.3" r=".18" fill="#dccaa8"/></pattern>
+        <pattern id="arcade" width="1.6" height="1.6" patternUnits="userSpaceOnUse"><rect width="1.6" height="1.6" fill="#f3e6d8"/><circle cx=".8" cy=".8" r=".25" fill="#d8c2ac"/></pattern>
+        <pattern id="ties" width="1" height="2.4" patternUnits="userSpaceOnUse"><rect width=".35" height="2.4" fill="#c8bcd0"/></pattern>
+        <pattern id="hatch" width="2" height="2" patternUnits="userSpaceOnUse" patternTransform="rotate(35)"><line x1="0" y1="0" x2="0" y2="2" stroke="#c4b8d6" stroke-width=".3"/></pattern>
+        <pattern id="park" width="2" height="2" patternUnits="userSpaceOnUse"><rect width="2" height="2" fill="#ece6de"/><rect x="0" y="0" width="1" height="1" fill="#e4ddd2"/></pattern>
+      </defs>
+      <g id="L0"></g><g id="L1"></g><g id="L2"></g><g id="L3"></g><g id="L4"></g><g id="L5"></g>
+    </svg>
+    <div class="tools">
+      <label><input type="checkbox" id="tNum" checked> 编号</label>
+      <label><input type="checkbox" id="tName"> 名字</label>
+      <label><input type="checkbox" id="tV5" checked> 标出从 v5 搬来的</label>
+      <label><input type="checkbox" id="tOld"> 叠上 v5 镇子的大小（对比）</label>
+      <label><input type="checkbox" id="tTier"> 按主次 / 模型来源着色</label>
+    </div>
+  </div>
+
+  <aside class="side">
+    <h1>被观察的小镇 · 地图方案 v6（回到 index 小镇）</h1>
+    <p class="sub">2D 平面方案（俯视，上北下南，海在东边）。坐标就是 3D 里的米：广场中心是原点。灰色网格 10 m 一格。</p>
+    <p>骨架 <b>完全照 index.html</b>：26 m 广场、一圈单行小路（13–17.5 m）、四排面朝广场的房子（正面在 19 m）、后巷、背排、外环路（±51 m）、东边海岸路和海。所有 index 建筑的位置和大小都是从 index 运行时直接导出的，不是重画的。</p>
+    <p><b>大小</b>：外环路以内约 95 × 95 m，连海岸带约 115 × 110 m。v5 环岛以内是 132 × 130 m（勾选左下"叠上 v5 镇子的大小"可以对比）。</p>
+
+    <h2>图例</h2>
+    <div class="legend" id="lg"></div>
+
+    <h2>地点（悬停高亮）</h2>
+    <p class="note"><span class="tag">7</span>index 原有　<span class="tag n">7</span>从 v5 搬来或改动　<span class="tag c">7</span>普通住宅（H01–H22）</p>
+    <ul class="pl" id="pl"></ul>
+
+    <h2>主次和建模（已经有模型的都直接用）</h2>
+    <p id="tierSum"></p>
+    <p class="note">"index 现成"分两种：写着 build… 的已经在共享模型库 models/town-models.js 里，直接调用；写着"搬代码"的还在 index.html 里，复制过来就能用，不用重新设计。</p>
+    <p class="note">勾选地图下面的"按主次 / 模型来源着色"：填色深浅表示主次（深橙＝主，浅橙＝次，灰＝背景）；边框颜色表示模型来源（绿＝index 现成，蓝＝v5 现成，黄色虚线＝现成的改一下）。</p>
+    <p>主次只决定<b>做多细</b>，不影响路线：日程里的地点是"站在哪、朝哪"的一个坐标。去"次"的地方，人走到门口、开门进去就隐藏；去"主"的地方，人会在室内柜台、座位上被看到。</p>
+    <table id="tierTb"><tr><th>#</th><th>地点</th><th>模型</th></tr></table>
+    <p class="note" style="margin-top:8px">要新动手的只有四样，都是改现成的：分校（v5 学校缩成一栋）、南公寓（复制 index 公寓）、熟食店（换招牌）、拱廊顶棚（v5 拱廊代码改成直的一段）。另外，山、河、堤的地形要按新的一圈重新算，用的还是 v5 的地形函数，只是换了形状。</p>
+
+    <h2>镇外：山、河、堤（从 v5 搬来，缩小）</h2>
+    <p>镇子外面不再是房子，而是 v5 大地图的那一圈：外环路外 3.5 m 的散步道 → 石墙 → 12 m 宽的河，绕北、西、南三面，两头流进海 → 河堤草坡 → 山。东边是沙滩和海。</p>
+    <p>v5 那几个"出不去"的出口也一起缩过来：西边桥通向一直在施工的隧道；北边桥后有栏杆和岗亭；南边的桥断在河中间；海岸路两头在河口封路；电车过河钻进山洞，再从高架出海；海上一排浮标永远不漂；东北角有灯塔。</p>
+
+    <h2>和上一版方案不一样的地方</h2>
+    <p><b>学校搬进镇里</b>（27 号）：外面现在是河和山，学校放在北背排原来两栋住宅的位置。那两户（H08、H09）搬进南公寓。</p>
+    <p><b>拱廊放在南排，不放北排。</b>北排已经是 index 的核心：面包店、3B 小楼（K01 的家）、咖啡店都在那一排，底层挖成拱廊会动到它们。南排本来就是"两栋房子 + 便利店 + 一小块停车场"，把停车场那格改成两间店，四家店的底层连成一段有顶的拱廊，正对广场。效果一样，但不碰核心建筑。</p>
+
+    <h2>人物的家（22 栋普通住宅 ↔ H01–H22）</h2>
+    <p>index 刚好有 22 栋普通住宅（灰紫编号），和现在日程里的 H01–H22 一一对应，作息里的"回家"不用改，只是每个 H 指到一栋新房子。另外：</p>
+    <ul>
+      <li>K01 住 3B 小楼（index 原样）。</li>
+      <li>两户"一家人"住 h1 / h2（西排，中间夹着口袋花园）。</li>
+      <li>公寓北（APT_N）= index 东北角原有的公寓；公寓南（APT_S）= 东南角新加的一栋小公寓。约 45 人里有十来个住公寓。</li>
+      <li>南排两栋改成"楼下开店、楼上住人"，住户不变。</li>
+    </ul>
+
+    <h2>不搬的（v5 有，v6 没有）</h2>
+    <ul class="gone">
+      <li>岛中间的分叉河道和四座桥（河和堤保留，改成绕镇一圈）</li>
+      <li>v5 的圆形广场（用 index 的方形广场和喷泉）</li>
+      <li>第二个停车场；东南停车场也缩小成 2 个车位</li>
+      <li>电车的气球回环（用 index 的南边直线 + 出海高架）</li>
+      <li>拱廊街 8 家店里的 4 家（文具、烤串、甜品单独店、自行车修理）→ 合并进书店、熟食甜品、修理铺</li>
+    </ul>
+
+    <h2>路线会怎么变</h2>
+    <p>作息不改。日程里用到的约 144 个地点名，每个在这张图上指一个新位置；合并掉的地点用别名（比如两家书店的站位都指到 <span class="tag n">21</span>）。路是运行时按导航网格现算的，镇子小了，出门会自动晚一点，到达时间不变。</p>
+
+    <h2>下一步</h2>
+    <ol>
+      <li>你看这张图：位置、取舍、拱廊放南排行不行。</li>
+      <li>确认后做 3D：<code>map-v6.html</code>（index 布局 + v5 的模型库、导航、天气、声音、油画滤镜、视角）。</li>
+      <li>地点对照表 + 人物精简到约 45 人 + 整日模拟。</li>
+    </ol>
+  </aside>
+</div>
+<script>
+const NS = 'http://www.w3.org/2000/svg', L = [...document.querySelectorAll('#m > g')];
+const el = (l, tag, a, text) => { const e = document.createElementNS(NS, tag); for (const k in a) e.setAttribute(k, a[k]); if (text != null) e.textContent = text; (typeof l === 'number' ? L[l] : l).appendChild(e); return e; };
+const rect = (l, x0, x1, z0, z1, a = {}) => el(l, 'rect', { x:Math.min(x0, x1), y:Math.min(z0, z1), width:Math.abs(x1 - x0), height:Math.abs(z1 - z0), ...a });
+const C = { road:'#d8d2de', lane:'#cfc8d8', pave:'#f2ece6', block:'#ebe4dc', alley:'#e2dad2', plaza:'#f7f0e6', grass:'#d4e6cc' };
+
+/* ---------- ground: v5's land, shrunk round the small town — a walk, the river, the levee, the mountains; the sea to the east ---------- */
+// mountains: contour bands rising away from the levee (drawn as nested rounded squares, lighter = higher)
+rect(0, -104, 78, -104, 104, { fill:'#cdbfdc' });
+[[96,'#d3c6e0'],[90,'#d8cce4'],[84,'#ddd2e7'],[79,'#c9dcbd']].forEach(([r, c])=>rect(0, -r, 78, -r, r, { fill:c, rx:r > 80 ? 14 : 10 }));
+el(0, 'text', { x:-92, y:-92, 'font-size':2.4, fill:'#8f80a8' }, '山（v5 大地图的山，跟着缩小）');
+// the river: one U round the north, west and south, into the sea at both ends (centre line 64 m out, 12 m wide), stone walls both sides
+const RIV = 'M78 -64 H-64 V64 H78';
+el(0, 'path', { d:RIV, fill:'none', stroke:'#c9dcbd', 'stroke-width':30, 'stroke-linejoin':'round' });            // levee grass (the inner part is covered by the walk)
+el(0, 'path', { d:RIV, fill:'none', stroke:'#e6dcd6', 'stroke-width':13.4, 'stroke-linejoin':'round' });           // stone walls
+el(0, 'path', { d:RIV, fill:'none', stroke:'var(--water)', 'stroke-width':12, 'stroke-linejoin':'round' });
+el(0, 'path', { d:RIV, fill:'none', stroke:'#a9c7e6', 'stroke-width':.25, 'stroke-dasharray':'3 2', 'stroke-linejoin':'round' });
+// the walk inside the parapet (54.5–58): gravel, benches, lamps
+rect(0, -58, 60, -58, 58, { fill:'#efe8df' });
+// sand and sea
+rect(0, 60.6, 110, -58, 58, { fill:'url(#sand)' }); rect(0, 76, 110, -104, 104, { fill:'var(--water)' }); rect(0, 76, 110, -104, 104, { fill:'url(#waves)' });
+el(0, 'line', { x1:60, y1:-58, x2:60, y2:58, stroke:'#bfb2cc', 'stroke-width':.35, 'stroke-dasharray':'1 .8' });
+// the line of buoys on the horizon that never drifts
+for (let z = -96; z <= 96; z += 8) el(0, 'circle', { cx:104, cy:z, r:.7, fill:'#f4a8c0' });
+el(0, 'text', { x:104, y:-99, 'text-anchor':'middle', 'font-size':1.8, fill:'#7fa6cc' }, '浮标线');
+// the lighthouse on a short breakwater at the north-east river mouth
+el(0, 'path', { d:'M66 -71 L90 -80', stroke:'#d8ccc6', 'stroke-width':3, 'stroke-linecap':'round' }); el(0, 'circle', { cx:90, cy:-80, r:1.8, fill:'#fff', stroke:'#c0587a', 'stroke-width':.4 });
+
+/* ---------- roads: outer ring (±51, 7 m), coast road x 51, the lane round the plaza ---------- */
+rect(1, -54.5, -47.5, -54.5, 54.5, { fill:C.road });             // west road
+rect(1, -54.5, 54.5, -54.5, -47.5, { fill:C.road }); rect(1, -54.5, 54.5, 47.5, 54.5, { fill:C.road });
+rect(1, 47.5, 54.5, -60, 60, { fill:C.road });                   // coast road (ends at both river mouths)
+// the ways out — every one is a dead end (v5's traps, moved to the small ring)
+const OUT = [
+  { d:[[-54.5,-3],[-82,3]], br:[-70,-58], label:'西：桥 → 隧道口（一直"施工中"）', lx:-80, lz:-6, end:'tunnel' },
+  { d:[[-3,-54.5],[3,-80]], br:[-58,-70], label:'北：桥 → 栏杆、岗亭，路爬进山里', lx:0, lz:-83, end:'gate' },
+  { d:[[-3,54.5],[3,64]], br:[58,64], label:'南：桥断在河中间', lx:0, lz:68.5, end:'broken' },
+];
+OUT.forEach(o=>{ const [[x0,z0],[x1,z1]] = o.d; rect(1, x0, x1, z0, z1, { fill:C.road });
+  if (o.end === 'tunnel'){ el(1, 'path', { d:'M-82 -4.5 a4.5 4.5 0 0 0 0 9', fill:'#5a5070' }); }
+  if (o.end === 'gate'){ rect(1, -3.4, 3.4, -74.6, -74, { fill:'#e85a6a' }); rect(1, 3.6, 6, -77, -74.5, { fill:'#e4dcf0', stroke:'#8a7aa8', 'stroke-width':.2 }); }
+  if (o.end === 'broken'){ for (let k=-3;k<=3;k++) rect(1, -3.2 + (k+3)*0.9, -2.8 + (k+3)*0.9, 62.6, 63.6, { fill:k%2 ? '#fff' : '#e85a6a' }); }
+  el(1, 'text', { x:o.lx, y:o.lz, 'text-anchor':'middle', 'font-size':1.8, fill:'#6e6088', style:'paint-order:stroke; stroke:#f6f1ec; stroke-width:.5' }, o.label); });
+// coast road ends: barriers at the river mouths
+[-60, 60].forEach(z=>{ for (let k=0;k<4;k++) rect(1, 47.8 + k*1.7, 49.2 + k*1.7, z - 0.4, z + 0.4, { fill:k%2 ? '#fff' : '#e85a6a' }); });
+el(1, 'text', { x:51, y:-62, 'text-anchor':'middle', 'font-size':1.6, fill:'#6e6088' }, '封路'); el(1, 'text', { x:51, y:63.5, 'text-anchor':'middle', 'font-size':1.6, fill:'#6e6088' }, '封路');
+// pavements and blocks inside the ring
+rect(1, -47.5, 47.5, -47.5, 47.5, { fill:C.pave });
+rect(1, -41, 41, -41, 41, { fill:C.alley });
+// the tram: two tracks along the south (z 42.4, 46.2), the station, the trestle out over the sea
+[42.4, 46.2].forEach(z=>{ rect(1, -80, 110, z - 1.2, z + 1.2, { fill:'url(#ties)' }); [-0.72, 0.72].forEach(d=>el(1, 'line', { x1:-80, y1:z + d, x2:110, y2:z + d, stroke:'#9a8eaa', 'stroke-width':.18 })); });
+rect(1, 66, 110, 41.2, 47.4, { fill:'none', stroke:'#b8aec8', 'stroke-width':.25, 'stroke-dasharray':'1.2 .8' }); rect(1, -71, -57, 40.6, 48, { fill:'none', stroke:'#b8aec8', 'stroke-width':.3 });
+el(1, 'path', { d:'M-80 39.6 a4.7 4.7 0 0 0 0 9.4', fill:'#5a5070' }); el(1, 'text', { x:-86, y:38, 'text-anchor':'middle', 'font-size':1.7, fill:'#6e6088' }, '电车：过河进山洞');
+// the four front blocks (rows facing the plaza) and the four back rows sit on the block ground
+rect(2, -28.5, 28.5, -28.5, -19, { fill:C.block }); rect(2, -28.5, 28.5, 19, 28.5, { fill:C.block });
+rect(2, -28.5, -19, -19, 19, { fill:C.block }); rect(2, 19, 28.5, -19, 19, { fill:C.block });
+// the lane round the plaza (one way, slow)
+el(2, 'path', { d:'M-17.5 -17.5 H17.5 V17.5 H-17.5 Z M-13 -13 V13 H13 V-13 Z', fill:C.lane, 'fill-rule':'evenodd' });
+// zebra crossings on the outer roads (index: x −30/+30 on north & south, z −30/+30 on the west, coast road at z −20/0/20)
+const zebra = (x, z, al) => { for (let k=-3;k<=3;k++){ if (al === 'z') rect(2, x + k*0.9 - 0.27, x + k*0.9 + 0.27, z - 3.3, z + 3.3, { fill:'#fff' }); else rect(2, x - 3.3, x + 3.3, z + k*0.9 - 0.27, z + k*0.9 + 0.27, { fill:'#fff' }); } };
+[[-30,-51,'z'],[30,-51,'z'],[-51,-30,'x'],[-51,30,'x'],[51,-20,'x'],[51,0,'x'],[51,20,'x']].forEach(a=>zebra(...a));
+
+/* ---------- the plaza: 26 m, four grass corners, the fountain, the coffee kiosk, benches ---------- */
+rect(2, -13, 13, -13, 13, { fill:C.plaza, stroke:'#e2d6c6', 'stroke-width':.2 });
+[[-9.5,-9.5],[9.5,-9.5],[-9.5,9.5],[9.5,9.5]].forEach(([x,z])=>rect(2, x - 2.7, x + 2.7, z - 2.7, z + 2.7, { fill:C.grass, rx:.3 }));
+el(2, 'circle', { cx:0, cy:0, r:4.2, fill:'none', stroke:'#e4c8d8', 'stroke-width':.4 });
+el(2, 'circle', { cx:0, cy:0, r:2.8, fill:'#cfe2f4', stroke:'#b8c8dc', 'stroke-width':.3 });
+rect(2, -10.8, -8.8, 2.8, 4.4, { fill:'#c8d8f4', stroke:'#8ea4c8', 'stroke-width':.2 });          // kiosk
+[[-4.4,-8.4,0],[4.4,8.4,0],[-5.2,0,90],[5.2,0,90]].forEach(([x,z,r])=>rect(2, -0.8, 0.8, -0.25, 0.25, { fill:'#d8a8b8', transform:`translate(${x} ${z}) rotate(${r})` }));
+
+/* ---------- corners ---------- */
+// NW: the pocket park (grass, paths, the round bed) — v6 puts the clock tower in the middle of the bed
+rect(2, -41, -19, -41, -19, { fill:C.grass });
+rect(2, -41, -19, -22.5, -20.7, { fill:'#f0e0d8' }); rect(2, -22.5, -20.7, -41, -19, { fill:'#f0e0d8' });
+el(2, 'circle', { cx:-30, cy:-30, r:3.4, fill:'#e8dcc8', stroke:'#cdbb9e', 'stroke-width':.3 });
+// SW: the station square (tiles), bikes, phone box
+rect(2, -41, -19, 19, 41, { fill:'url(#park)' });
+// SE: car park (asphalt) — v6: smaller, two bays; the south half is the new small apartment
+rect(2, 19, 41, 19, 41, { fill:C.block });
+rect(2, 19, 31, 19, 31, { fill:'#dcd6e0' }); [[24,24],[24,28]].forEach(([x,z])=>rect(2, x - 1.8, x + 1.8, z - 0.8, z + 0.8, { fill:'#c8e0f4', rx:.4 }));
+// NE: the apartment block (index)
+// east band: the shore promenade between the coast road and the fence
+rect(2, 54.5, 60, -82, 76, { fill:C.pave });
+// the pier (index: x 59–88 at z 0)
+rect(2, 59, 88, -1.5, 1.5, { fill:'#e6d4c4', stroke:'#c8b09a', 'stroke-width':.2 });
+// the bus stop on the west road
+rect(2, -46.2, -45, -2.5, 2.5, { fill:'#8aa0c8' });
+
+/* ---------- buildings (from index at run time: __map().build) ---------- */
+const IDX = [["n1",-17.3,-11.5,-28.8,-18],["n4",5.2,11.5,-28.7,-18],["cafe",11.1,17.5,-29,-17.7],["nb0",-17.5,-10,-42,-32.2],["nb1",-10.3,-3,-42,-32],["nb2",-3.4,4,-42,-32],
+  ["s1",-17.3,-11.5,18,28.8],["s2",-12,-6.5,18,29],["sb0",-17.5,-10,31.5,41.3],["sb1",-10.5,-3,31.5,41.3],["sb4",10.6,17.5,31.5,41.3],["e1",18,29,-17.5,-11.2],["e5",18,29,8.5,17.5],
+  ["eb0",32.2,42,-17.5,-10.1],["eb3",32,42,3.5,11],["eb4",32.2,42,10.5,17.5],["w1",-28.8,-18,-17.5,-10.5],["h1",-28.8,-18,-11,-3.5],["h2",-29,-18,3.5,10.8],["w5",-28.8,-18,10.5,17.3],
+  ["wb0",-42,-32,-17.5,-10],["wb3",-42,-32,3.5,11],["wb4",-42,-32.2,10.5,17.3],["b3",-11.8,-4,-28.8,-18.1],["bakery",-4.2,5.2,-28.7,-17.8],["laundry",18.1,28.8,-10.7,-2.3],
+  ["flowers",17.7,28.8,1.5,9],["store",-6.7,6.7,18.1,28.7],["apartment",20.7,39.5,-40.5,-31.1],["sw1",-41.5,-32,18.5,27.5],["se1",32,41.5,18.5,27.5],["clinic",6.7,14.5,-41.4,-33],
+  ["bar",0.2,8,32.1,40.3],["clocks",-42.3,-32.7,-7,0.4],["empty",32.2,41.9,-7.7,0.4],["shed",61.9,66.3,5.9,9.9]];
+// (the footprints include eaves and awnings; drawn 0.3 m inside so neighbours read apart)
+const FP = Object.fromEntries(IDX.map(([n, a, b, c, d])=>[n, [a + 0.3, b - 0.3, c + 0.3, d - 0.3]]));
+// v6 places. kind: home (ordinary house, H##), shop, civic, key (index place with a story), new (from v5 / changed in v6)
+// num, name, what, foot (a footprint or [x0,x1,z0,z1]), kind, note
+const H = ['n1','n4','e1','e5','w1','w5','aptS1','aptS2','sb0','sb1','sb4','eb0','eb3','eb4','wb0','wb3','wb4','sw1','se1','s1','s2'];
+const P = [];
+const add = (o) => { P.push(o); return o; };
+// plaza and the ring
+add({ n:1, name:'广场 · 喷泉', at:[0,0], kind:'key', note:'index 原样：26 m，四角草坪，中间喷泉，长椅 4 张' });
+add({ n:2, name:'咖啡亭', foot:[-10.8,-8.8,2.8,4.4], kind:'key', note:'广场上的小咖啡亭，夜里鸽子睡在顶上' });
+add({ n:3, name:'面包店', foot:FP.bakery, kind:'key', note:'北排正中，楼上住人' });
+add({ n:4, name:'3B 小楼（K01 的家）', foot:FP.b3, kind:'key', note:'三层窄楼，二楼前屋是真的' });
+add({ n:5, name:'咖啡店', foot:FP.cafe, kind:'key', note:'v5 的 CAFE_COUNTER / CAFE_BACK 指到这里' });
+add({ n:6, name:'投币洗衣店', foot:FP.laundry, kind:'key', note:'楼上公寓 + 外楼梯' });
+add({ n:7, name:'花店', foot:FP.flowers, kind:'key', note:'店主住楼上（FLOWERS_UP）' });
+add({ n:8, name:'便利店', foot:FP.store, kind:'key', note:'南排正中，也是拱廊的一段' });
+add({ n:9, name:'家 · 一家人（奶奶 H01）', foot:FP.h1, kind:'key', note:'西排；楼下奶奶的客厅（H01 室内）' });
+add({ n:10, name:'家 · 另一家人', foot:FP.h2, kind:'key', note:'西排；和 9 之间是口袋花园' });
+add({ n:11, name:'口袋花园 · 自动售货机', foot:[-28,-20,-2.75,2.75], kind:'key', note:'长椅、一棵树、两台售货机' });
+// back rows and corners from index
+add({ n:12, name:'诊所', foot:FP.clinic, kind:'key', note:'护士的白班 09–18，门口长椅' });
+add({ n:13, name:'小酒吧', foot:FP.bar, kind:'key', note:'18:00–02:00，孩子进不去' });
+add({ n:14, name:'钟表店', foot:FP.clocks, kind:'key', note:'窗里的钟各走各的，只有一只是准的' });
+add({ n:15, name:'空屋', foot:FP.empty, kind:'key', note:'从不亮灯，满信箱（E05）' });
+add({ n:16, name:'公寓（北）APT_N', foot:FP.apartment, kind:'key', note:'index 原有，四层，前面有外走廊；楼顶：水箱、晾衣绳、对着海的椅子' });
+add({ n:17, name:'小神社', at:[-38.6,-31], kind:'key', note:'口袋公园西北角' });
+add({ n:18, name:'车站广场 · 电车站', foot:[-36,-22,43.5,45.1], kind:'key', note:'南边两条轨道，一个站台；电话亭、自行车' });
+add({ n:19, name:'渔夫小屋 · 翻过来的船', foot:FP.shed, kind:'key', note:'沙滩上' });
+add({ n:20, name:'栈桥', at:[74,0], kind:'key', note:'index 原有，伸进海里 29 m；v6：钓鱼凳放在桥头尽端（FISH_SEAT）' });
+// new or changed in v6 (from v5)
+add({ n:21, name:'拱廊 · 书店', foot:[7.3,11.7,19.3,28.2], kind:'new', note:'原来的停车场那格。BOOKS_W / BOOKS_S / STATIONER 合并到这里' });
+add({ n:22, name:'拱廊 · 熟食 + 甜品', foot:[12.1,16.7,19.3,28.2], kind:'new', note:'DELI / SWEETS / SKEWERS 合并' });
+add({ n:23, name:'拱廊 · 蔬果杂货（楼上住人）', foot:FP.s1, kind:'new', note:'GREENS / GROCER 合并；s1 楼下开店' });
+add({ n:24, name:'拱廊 · 修理铺（楼上住人）', foot:FP.s2, kind:'new', note:'REPAIR / BIKE_REPAIR 合并；s2 楼下开店' });
+add({ n:25, name:'办公室', foot:FP.nb2, kind:'new', note:'北背排一栋改成带柱廊的小办公楼，门朝北边外环人行道（OFFICE_DOOR / OFFICE_COL / OFFICE_STEP）' });
+add({ n:26, name:'钟楼', foot:[-31.6,-28.4,-31.6,-28.4], kind:'new', note:'口袋公园正中的圆坛上。比 v5 矮（约 12 m），是全镇唯一高过屋顶的东西' });
+add({ n:27, name:'小学校（分校）', foot:[-17.2,-3.3,-41.7,-32.3], kind:'new', note:'外面现在是河和山，学校搬进镇里：北背排两栋房子的位置，两层，校门朝北边外环人行道。用 v5 学校的样子缩成一栋' });
+add({ n:28, name:'公寓（南）APT_S', foot:[20,30,33,40.5], kind:'new', note:'东南角，四层小公寓，门朝北对着小停车场' });
+add({ n:29, name:'小停车场（2 车位）· 餐车', foot:[19,31,19,31], kind:'new', note:'原来 3 车位，留 2 个；餐车和两张桌子留在 (33,36)' });
+add({ n:30, name:'码头鱼摊（3 个）', foot:[55.5,58.3,-22,-8], kind:'new', note:'海岸路东侧人行带上。MARKET / MARKET2 / CRATES / HARBOUR_DROP 指到这里' });
+add({ n:31, name:'渡轮售票亭', foot:[55.5,58.3,3,6], kind:'new', note:'栈桥口；渡轮停在栈桥尽端（index 的白色渡轮改成靠这里）' });
+add({ n:32, name:'海边长椅', at:[57.2,13], kind:'new', note:'SEA_SEAT_A / WHARF_LOOK' });
+add({ n:33, name:'公交站', foot:[-46.2,-45,-2.5,2.5], kind:'key', note:'西边外环路上' });
+// ordinary homes H01..H22 (H01 = grandma's h1 above; the 21 others)
+H.forEach((k, i)=>add({ n:'H' + String(i + 2).padStart(2, '0'), name:'住宅 H' + String(i + 2).padStart(2, '0'), ...(k === 's1' || k === 's2' ? { at:[(FP[k][0] + FP[k][1])/2, 26.6] } : k === 'aptS1' ? { at:[22.4, 38.6] } : k === 'aptS2' ? { at:[27.6, 38.6] } : { foot:FP[k] }), kind:'home', home:k, note:k === 's1' || k === 's2' ? '楼下是拱廊店（见 23/24）' : k.startsWith('aptS') ? '南公寓里的一户（原来北背排的两栋让给了学校）' : 'index 的 ' + k }));
+
+/* ---------- 主次 and where the model comes from ----------
+   tier: 1 主 (people go inside and you see the room)  2 次 (full outside + a door; inside = hidden)  3 背景 (a generic shell / scenery)
+   src:  idx = index model already ported to models/town-models.js · v5 = built in map-v5-3d.html · mod = an existing model, resized or recombined · new = to be made */
+const TIER = { 1:1, 2:1, 3:1, 4:1, 5:1, 6:1, 7:1, 8:1, 9:1,
+  10:2, 12:2, 13:2, 14:2, 15:2, 16:2, 18:2, 21:2, 22:2, 23:2, 24:2, 25:2, 26:2, 27:2, 28:2, 30:2, 31:2,
+  11:3, 17:3, 19:3, 20:3, 29:3, 32:3, 33:3 };
+const SRC = { 1:'idx', 2:'idx', 3:'idx', 4:'idx', 5:'idx', 6:'idx', 7:'idx', 8:'idx', 9:'idx', 10:'idx', 11:'idx', 12:'v5', 13:'v5', 14:'idx', 15:'v5', 16:'idx', 17:'idx', 18:'idx', 19:'idx', 20:'idx',
+  21:'idx', 22:'mod', 23:'idx', 24:'idx', 25:'v5', 26:'v5', 27:'mod', 28:'mod', 29:'idx', 30:'v5', 31:'v5', 32:'idx', 33:'idx' };
+const SRCNOTE = { 1:'index 广场（代码在 index.html，搬过来）', 2:'index 咖啡亭（搬代码）', 3:'buildBakery（有室内）', 4:'buildB3（二楼前屋）', 5:'buildCafe（有室内）', 6:'buildLaundry（有室内）', 7:'buildFlowers（有室内）', 8:'buildStore（有室内）',
+  9:'jhouse + 奶奶客厅 H01（life.js 里已有）', 10:'jhouse', 11:'index 口袋花园（搬代码）', 12:'v5 诊所 F', 13:'v5 酒吧（小巷那组拆出酒吧一栋）', 14:'buildShopHouse kind:clock', 15:'v5 空屋 H', 16:'index 公寓（搬代码）', 17:'index 神社（搬代码）',
+  18:'index 站台 + v5 电车车厢', 19:'buildShed', 20:'index 栈桥（搬代码）', 21:'buildShopHouse kind:books', 22:'buildShopHouse kind:grocery 换招牌和货架颜色', 23:'buildShopHouse kind:grocery', 24:'buildShopHouse kind:repair',
+  25:'v5 镇公所 D（柱廊、旗杆）', 26:'v5 钟楼', 27:'v5 学校 E 缩成一栋两层（去掉 L 形一翼）', 28:'复制 index 公寓，短一截', 29:'index 停车场 + 餐车（搬代码）', 30:'v5 码头条纹摊位', 31:'v5 渡轮售票窗', 32:'index 长椅（v5 已有）', 33:'index 公交站（搬代码）' };
+P.forEach(p=>{ if (p.kind === 'home'){ p.tier = 3; p.src = p.home.startsWith('aptS') ? 'mod' : 'idx'; p.srcNote = p.home.startsWith('aptS') ? '在 28 号里' : 'jhouse（通用住宅，自动生成）'; } else { p.tier = TIER[p.n]; p.src = SRC[p.n]; p.srcNote = SRCNOTE[p.n]; } });
+
+/* ---------- draw ---------- */
+const FILL = { key:'#f6e0c4', new:'#f8d2dc', civic:'#e4dcf0', home:null };
+const homeFill = (f) => (f[0] + f[1])/2 < 0 ? 'var(--blue)' : 'var(--pink)';
+const SHAPES = {};
+P.forEach(p=>{
+  if (!p.foot) return;
+  const [x0, x1, z0, z1] = p.foot;
+  const fill = p.kind === 'home' ? homeFill(p.foot) : p.n === 29 ? 'none' : p.n === 27 ? '#efe8f2' : FILL[p.kind];
+  const r = rect(3, x0, x1, z0, z1, { fill, stroke:p.kind === 'home' ? (homeFill(p.foot).includes('blue') ? 'var(--blueD)' : 'var(--pinkD)') : '#b49a86', 'stroke-width':.25, rx:.3, 'data-n':p.n });
+  if (p.kind === 'new') r.classList.add('v5');
+  r.dataset.fill = fill; r.dataset.tier = p.tier; r.dataset.src = p.src; SHAPES[p.n] = r;
+});
+// the arcade: a covered walk in front of the south row's four shops (z 18.3–20.5)
+const arc = rect(3, -17.3, 17, 18.6, 20.4, { fill:'url(#arcade)', stroke:'#c0587a', 'stroke-width':.25, 'stroke-dasharray':'.8 .5', class:'v5' });
+// the office's colonnade (north face)
+for (let x = -2.6; x <= 3.4; x += 1.5) el(3, 'circle', { cx:x, cy:-42.6, r:.3, fill:'#b49a86' });
+// the market stalls' awnings
+[-20, -15, -10].forEach(z=>rect(3, 55.5, 58.3, z - 1.8, z + 1.8, { fill:'#f4d8a8', stroke:'#c0587a', 'stroke-width':.2, class:'v5' }));
+// trees (index's main ones)
+[[-26,-1],[-24,24],[-36,33],[-39,-39],[-38,-23],[-23,-39],[-34,-36],[-25,-35],[-36,-26]].forEach(([x,z])=>el(3, 'circle', { cx:x, cy:z, r:1.4, fill:'#b8d8b0', stroke:'#98bc90', 'stroke-width':.2 }));
+// the food truck
+rect(3, 30.8, 36.4, 35, 37, { fill:'#fff0c8', stroke:'#b49a86', 'stroke-width':.2, rx:.5 });
+
+// labels
+const LBL = [];
+P.forEach(p=>{
+  let x, z; if (p.at){ [x, z] = p.at; } else { const f = p.foot; x = (f[0] + f[1])/2; z = (f[2] + f[3])/2; }
+  if (p.n === 1){ x = 0; z = 6.2; } if (p.n === 29){ x = 22; z = 21; } if (p.n === 18){ z = 40.6; } if (p.n === 26){ z = -26.2; } if (p.n === 20){ x = 80; z = -3.6; } if ([21,22,23,24].includes(p.n)) z = 22.2;
+  const isH = p.kind === 'home', col = isH ? '#8a7aa8' : p.kind === 'new' ? '#c0587a' : '#3e3550', txt = String(p.n).replace(/^H/, isH ? 'H' : '');
+  const g = el(4, 'g', { transform:`translate(${x} ${z})`, 'data-n':p.n, class:'lab' + (p.kind === 'new' ? ' v5' : '') });
+  const w = Math.max(2.6, txt.length*1.25 + 0.8);
+  el(g, 'rect', { x:-w/2, y:-1.3, width:w, height:2.6, rx:1.3, fill:col, class:'num' });
+  el(g, 'text', { x:0, y:0.75, 'text-anchor':'middle', 'font-size':2.0, fill:'#fff', 'font-weight':600, class:'num' }, txt);
+  el(g, 'text', { x:0, y:3.6, 'text-anchor':'middle', 'font-size':1.7, fill:'#3e3550', class:'name', style:'display:none; paint-order:stroke; stroke:#fffdfa; stroke-width:.5' }, p.name.replace(/（.*）/, ''));
+  LBL.push(g);
+});
+// grid, scale, north
+for (let v = -100; v <= 110; v += 10){ el(5, 'line', { x1:v, y1:-104, x2:v, y2:104, stroke:'#000', 'stroke-opacity':.04, 'stroke-width':.15 }); }
+for (let v = -100; v <= 100; v += 10){ el(5, 'line', { x1:-104, y1:v, x2:110, y2:v, stroke:'#000', 'stroke-opacity':.04, 'stroke-width':.15 }); }
+el(5, 'line', { x1:80, y1:92, x2:100, y2:92, stroke:'#3e3550', 'stroke-width':.4 }); [80, 90, 100].forEach(x=>el(5, 'line', { x1:x, y1:91, x2:x, y2:93, stroke:'#3e3550', 'stroke-width':.3 }));
+el(5, 'text', { x:90, y:96.5, 'text-anchor':'middle', 'font-size':2.2, fill:'#3e3550' }, '20 m');
+el(5, 'path', { d:'M96 -92 l2 5 h-4 z', fill:'#3e3550' }); el(5, 'text', { x:96, y:-93.5, 'text-anchor':'middle', 'font-size':2.4, fill:'#3e3550' }, 'N');
+el(5, 'text', { x:92, y:28, 'text-anchor':'middle', 'font-size':3, fill:'#7fa6cc', 'font-style':'italic' }, '海');
+el(5, 'text', { x:30, y:50.8, 'text-anchor':'middle', 'font-size':1.6, fill:'#8a7e9a' }, '电车 → 出海高架');
+// v5's town size for comparison (132 × 130 m inside its loop)
+const OLD = rect(5, -66, 66, -65, 65, { fill:'none', stroke:'#c0587a', 'stroke-width':.5, 'stroke-dasharray':'2 1.2', style:'display:none' });
+const OLDT = el(5, 'text', { x:-64, y:-66.5, 'font-size':2.2, fill:'#c0587a', style:'display:none' }, 'v5 环岛以内（132 × 130 m）');
+const NOW = rect(5, -47.5, 47.5, -47.5, 47.5, { fill:'none', stroke:'#3e3550', 'stroke-width':.3, 'stroke-dasharray':'1 1', style:'display:none' });
+
+/* ---------- legend & list ---------- */
+const LG = [['#f6e0c4','index 原有的重要地点'],['#f8d2dc','从 v5 搬来 / v6 改动（粉色虚线）'],['var(--blue)','普通住宅（西半边）'],['var(--pink)','普通住宅（东半边）'],['url(#arcade)','拱廊（有顶的步行廊）'],
+  [C.lane,'广场一圈的单行小路'],[C.road,'外环路 / 海岸路（7 m）'],[C.grass,'草坪、口袋公园'],['var(--water)','海']];
+const lg = document.getElementById('lg');
+LG.forEach(([c, t])=>{ const s = document.createElement('div'); s.className = 'sw'; s.style.background = c.startsWith('url') ? 'repeating-radial-gradient(#d8c2ac 0 1px, #f3e6d8 1px 4px)' : c; const d = document.createElement('div'); d.textContent = t; lg.append(s, d); });
+const pl = document.getElementById('pl');
+const hi = (n, on) => { const s = SHAPES[n]; if (s) s.classList.toggle('hl', on); LBL.forEach(g=>{ if (g.dataset.n == n) g.querySelector('rect').setAttribute('stroke', on ? '#fff' : 'none'); }); };
+P.forEach(p=>{ if (p.kind === 'home' && p.n !== 'H02') return;
+  const li = document.createElement('li');
+  if (p.kind === 'home'){ li.innerHTML = `<span><span class="tag c">H</span></span><span><b>住宅 H02–H22</b>（21 栋，灰紫编号）— index 的 n1 n4 e1 e5 w1 w5、四条背排、sw1 se1、南排 s1 s2。H01 是 9 号奶奶家。</span>`; }
+  else li.innerHTML = `<span><span class="tag ${p.kind === 'new' ? 'n' : ''}">${p.n}</span></span><span><b>${p.name}</b> — ${p.note}</span>`;
+  li.onmouseenter = () => { if (p.kind === 'home') P.filter(q=>q.kind === 'home').forEach(q=>hi(q.n, true)); else hi(p.n, true); };
+  li.onmouseleave = () => { if (p.kind === 'home') P.filter(q=>q.kind === 'home').forEach(q=>hi(q.n, false)); else hi(p.n, false); };
+  pl.append(li); });
+
+/* ---------- toggles ---------- */
+const $ = (id) => document.getElementById(id);
+const upd = () => {
+  document.querySelectorAll('.num').forEach(e=>e.style.display = $('tNum').checked ? '' : 'none');
+  document.querySelectorAll('.name').forEach(e=>e.style.display = $('tName').checked ? '' : 'none');
+  document.querySelectorAll('rect.v5').forEach(e=>{ e.setAttribute('stroke', $('tV5').checked ? '#c0587a' : '#b49a86'); e.setAttribute('stroke-dasharray', $('tV5').checked ? '.8 .5' : ''); e.setAttribute('stroke-width', $('tV5').checked ? .35 : .25); });
+  [OLD, OLDT, NOW].forEach(e=>e.style.display = $('tOld').checked ? '' : 'none');
+};
+const TF = { 1:'#ee9a6a', 2:'#f6d2a4', 3:'#ece8ee' }, SS = { idx:'#5a9a6e', v5:'#4a7ab8', mod:'#d09a2a', new:'#c0304a' };
+const updTier = () => { const on = $('tTier').checked; Object.values(SHAPES).forEach(r=>{ if (on){ r.setAttribute('fill', r.dataset.fill === 'none' ? 'none' : TF[r.dataset.tier]); r.setAttribute('stroke', SS[r.dataset.src]); r.setAttribute('stroke-width', r.dataset.src === 'mod' || r.dataset.src === 'new' ? .7 : .45); r.setAttribute('stroke-dasharray', r.dataset.src === 'mod' || r.dataset.src === 'new' ? '1 .6' : ''); }
+  else { r.setAttribute('fill', r.dataset.fill); r.setAttribute('stroke-width', .25); r.setAttribute('stroke-dasharray', ''); r.setAttribute('stroke', '#b49a86'); } }); if (!on) upd(); };
+['tNum','tName','tV5','tOld'].forEach(id=>$(id).onchange = () => { upd(); if ($('tTier').checked) updTier(); }); $('tTier').onchange = updTier; upd();
+if (new URLSearchParams(location.search).get('tier') === '1'){ $('tTier').checked = true; updTier(); }
+// the 主次 table in the side panel
+{ const tb = document.getElementById('tierTb'), SN = { idx:'index 现成', v5:'v5 现成', mod:'现成改一下', new:'新做' };
+  [1, 2, 3].forEach(t=>{ const list = P.filter(p=>p.tier === t && !(p.kind === 'home' && p.n !== 'H02'));
+    const tr0 = document.createElement('tr'); tr0.innerHTML = `<th colspan="3" style="padding-top:8px;color:#3e3550">${['','主 · 能进去、看得到室内','次 · 完整外观 + 门（进门就隐藏）','背景 · 通用外壳、小物件'][t]}（${P.filter(p=>p.tier === t).length} 处）</th>`; tb.append(tr0);
+    list.forEach(p=>{ const tr = document.createElement('tr'); const name = p.kind === 'home' ? '住宅 H02–H22（21 栋）' : p.name;
+      tr.innerHTML = `<td>${p.kind === 'home' ? 'H' : p.n}</td><td>${name}</td><td><span style="color:${SS[p.src]};font-weight:600">${SN[p.src]}</span><br><span class="note">${p.srcNote || ''}</span></td>`; tb.append(tr); }); });
+  const cnt = (k) => P.filter(p=>p.src === k && p.kind !== 'home').length;
+  document.getElementById('tierSum').innerHTML = `非住宅 33 处里：<b style="color:${SS.idx}">index 现成 ${cnt('idx')}</b> · <b style="color:${SS.v5}">v5 现成 ${cnt('v5')}</b> · <b style="color:${SS.mod}">现成改一下 ${cnt('mod')}</b> · <b style="color:${SS.new}">完全新做 ${cnt('new')}</b>。21 栋住宅都用通用住宅自动生成。`; }
+window.EXP = { P, IDX };
+</script>
+</body>
+</html>

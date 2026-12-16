@@ -144,7 +144,7 @@ const handWorld = (P, hand = 1) => P.pp.hands[hand].getWorldPosition(new THREE.V
    PLACES: real doors, seats and spots of the v5 map (checked against the walkable grid at load)
    --------------------------------------------------------------------- */
 const D = (b) => WORLD.DOORS.find(d=>d.building === b);
-const HOUSE = { H07:'house-26', H08:'house-27', H09:'house-28', H10:'house-29', H11:'house-30', H15:'house-34', H22:'house-41', H03:'house-22', H01:'house-20', H02:'house-21', H05:'house-24', H06:'house-25', H07:'house-26', B3:'b3-19', H16:'house-35', H17:'house-36', H18:'house-37' };   // H_n = house-(19+n) (the spec's selector table)
+const HOUSE = { H16:'house-35', H17:'house-36', H18:'house-37', H06:'house-25', H02:'house-21', H05:'house-24', H13:'house-32', H14:'house-33', H19:'house-38', H20:'house-39', H21:'house-40', H04:'house-23', H12:'house-31', H07:'house-26', H08:'house-27', H09:'house-28', H10:'house-29', H11:'house-30', H15:'house-34', H22:'house-41', H03:'house-22', H01:'house-20', H02:'house-21', H05:'house-24', H06:'house-25', H07:'house-26', B3:'b3-19', H16:'house-35', H17:'house-36', H18:'house-37' };   // H_n = house-(19+n) (the spec's selector table)
 const free = (x, z, r = 0.28) => { const f = WORLD.floorAt(x, z); if (WORLD.freeAt(x, z, r, f)) return [x, z];
   for (let k=1;k<=14;k++) for (let a=0;a<12;a++){ const xx = x + Math.cos(a/12*Math.PI*2)*k*0.15, zz = z + Math.sin(a/12*Math.PI*2)*k*0.15; if (WORLD.freeAt(xx, zz, r, WORLD.floorAt(xx, zz)) && Math.abs(WORLD.floorAt(xx, zz) - f) < 0.4) return [xx, zz]; } return [x, z]; };
 const PL = {};
@@ -189,7 +189,24 @@ spot('H17_VASE', 10.2, 28.4, yawTo(0, -1));
 // batch 5 (the core people's own stories): K01's bench front, the café door for the red mitten, grandma's door step, the bakery door
 spot('PLAZA_N_C', 0.35, -8.15, yawTo(0, -1));
 // batch 7: the angler's stool on the north quay, the bench by the sea, the clock shop, the stationer, the bike repair, the bar alley, the school's door
-seat('FISH_SEAT', 76.0, -30.0, 1, 0, 0.4); spot('FISH_HELP', 75.0, -30.8, yawTo(0.6, 0.8)); spot('HARB_S', 71.5, 6.0, yawTo(1, 0));
+seat('FISH_SEAT', 76.0, -30.0, 1, 0, 0.4);
+// batch 8 (the first residents: office, clinic, school, station, harbour)
+spot('OFFICE_COL', 13.6, -14.0, yawTo(0, -1));   // (the lane in front of the office's columns; 22.4,-12.6 was inside the bakery)
+// batch 9 (the shops along the arcade: 's' row opens to +z at z −4.3, 'n' row to −z at z 4.3; a stand by each door and a customer's place)
+[['BOOKS_W', -41.6, -1], ['GREENS', 52.1, -1], ['REPAIR', 58.8, -1], ['GROCER', -27.9, 1], ['BOOKS_S', -21.6, 1], ['DELI', 21.1, 1], ['SWEETS', 46.8, 1]].forEach(([k, x, sd])=>{
+  spot(k + '_STAND', x + 1.3, -sd*2.6, yawTo(0, -sd)); spot(k + '_C', x + 1.3, -sd*1.4, yawTo(0, sd)); });
+spot('ARC_MID_N', -33.0, -1.5, yawTo(0, 1)); spot('ARC_MID_S', -33.0, 0.3, yawTo(0, -1)); spot('TAVERN_STAND', -51.6, 46.9, yawTo(0, 1)); spot('ALLEY_MOUTH', -51.4, 55.0, yawTo(0, -1));   // (the alley's north end is the bar itself: its open mouth is the south end)
+spot('SCHOOL_GATE2', 48.8, -35.4, yawTo(0, -1));
+// batch 10 (students, people working at home, the retired)
+spot('SCHOOL_PAVE', 42.0, -33.2, yawTo(-1, 0));
+// batch 11 (the night and the early shifts)
+spot('STATION_CLOCK', -53.6, -1.4, yawTo(1, 0)); spot('FERRY_BOOTH', 75.4, -22.7, yawTo(1, 0)); spot('FERRY_BOOTH2', 75.4, -21.4, yawTo(1, 0)); spot('PLAZA_NE', 9.0, -10.0, yawTo(0, 1));
+spot('APT_N_DOOR', 53.8, 46.0, yawTo(0, 1)); spot('APT_S_DOOR', 51.0, 51.0, yawTo(0, -1)); spot('TOWER_BASE', -51.5, -43.6, yawTo(0, -1)); spot('TOWER_DOOR', -46.6, -48.6, yawTo(-1, 0)); spot('PARK_GATE', -6.0, 39.6, yawTo(0, 1)); spot('NORTH_CURB', 0.0, -32.3, yawTo(0, -1)); spot('RES_S', -20.0, 29.2, yawTo(0, 1)); spot('CAFE_OUT', -16.4, -0.6, yawTo(0, -1)); spot('ARC_PILLARS', 15.6, -1.4, yawTo(0, 1));   // (by the arcade's east columns; 2,-1.8 was in the fountain)
+spot('RES_NW', -38.0, -31.8, yawTo(1, 0)); spot('RES_NW2', -37.0, -31.8, yawTo(-1, 0)); spot('WHARF_LOOK', 76.0, -18.0, yawTo(1, 0)); spot('STEPS_TOP', 49.6, -37.4, yawTo(0, 1));
+[['H03', -29.1, -1], ['H05', 42.9, -1], ['H17', 8.2, 1], ['H19', 23.6, 1], ['H20', 28.0, 1]].forEach(([k, x, sd])=>{ spot(k + '_STEP', x, sd*28.4, yawTo(0, -sd)); spot(k + '_C', x, sd*29.3, yawTo(0, -sd)); });
+seat('PARK_SEAT_A', -14.4, 50.0, 0, 1, 0.47); seat('PARK_SEAT_B', -13.6, 50.0, 0, 1, 0.47); seat('H21_SEAT_A', 49.3, 28.7, 0, 1, 0.44); seat('H21_SEAT_B', 50.9, 28.7, 0, 1, 0.44); seat('OFFICE_STEP_R', 21.6, -13.9, 0, 1, 0.42); spot('NORTH_CURB2', 20.0, -32.3, yawTo(0, -1)); spot('PLAZA_E', 10.0, -3.0, yawTo(-1, 0)); spot('ARC_E', 14.0, 0.2, yawTo(1, 0));
+spot('SCHOOL_LANE', 44.0, -34.6, yawTo(-1, 0)); seat('CLINIC_EAVES', 11.3, -62.0, 0, 1, 0.44); spot('CRATES_B', 72.4, -44.2, yawTo(-1, 0)); spot('CRATES_D', 73.4, -45.8, yawTo(-1, 0));
+spot('SHED_SHADE', 69.6, -40.4, yawTo(1, 0)); spot('STATION_DESK2', -53.6, 1.6, yawTo(1, 0)); spot('STATION_TREE', -46.2, 2.0, yawTo(0, 1)); spot('MARKET_LUNCH', 69.8, -21.0, yawTo(1, 0)); spot('FISH_HELP', 75.0, -30.8, yawTo(0.6, 0.8)); spot('HARB_S', 71.5, 6.0, yawTo(1, 0));
 seat('SEA_SEAT_A', 75.0, 19.6, 1, 0, 0.47); seat('SEA_SEAT_B', 75.0, 20.4, 1, 0, 0.47); spot('SEA_APPROACH', 73.6, 20.6, yawTo(1, 0));
 spot('CLOCKSHOP_STAND', 32.5, -2.6, yawTo(0, 1)); spot('CLOCKSHOP_C', 32.5, -1.4, yawTo(0, -1)); shellIn('CLOCKSHOP_UP', 31.2, -3.7, 0, -1);
 spot('STATIONER_STAND', 60.3, 2.6, yawTo(0, -1)); spot('STATIONER_C', 60.3, 1.4, yawTo(0, 1)); spot('BIKE_REPAIR_STAND', 34.9, 2.6, yawTo(0, -1)); spot('BIKE_REPAIR_C', 34.9, 1.3, yawTo(0, 1));
@@ -202,7 +219,7 @@ spot('STATION_WAIT', (stP.x0 + stP.x1)/2 + 0.2, stP.z0 + 9, 0, { platform:'stati
 spot('QUAY_WAIT', (qP.x0 + qP.x1)/2 - 3, qP.z0 + 1.3, 0, { platform:'quay' }); spot('QUAY_WAIT2', (qP.x0 + qP.x1)/2 - 4.2, qP.z0 + 1.3, 0, { platform:'quay' });
 spot('QUAY_EXIT', (qP.x0 + qP.x1)/2 + 5.5, qP.z0 + 1.2, yawTo(1, 0));                         // the quay's waiting hall: where the visitors' day ends
 // walking loops
-const LOOPS = { seaRunN:[[73.4, -27], [73.6, -12], [73.4, -2], [73.6, -12], [73.4, -27]], seaRun:[[73.4, -27], [73.6, -4], [73.4, 20], [73.6, -4], [73.4, -27]], clean:LOOP_CLEAN, dogMorning:[[-55.8, -28.3], [-48, -28.2], [-40.5, -28.2], [-48, -28.4], [-55.8, -28.4], [-60.6, -28.6], [-55.8, -28.3]],
+const LOOPS = { nightSchool:[[45.6, -35.2], [49.6, -36.4], [42.0, -33.2], [45.6, -35.2]], harbourNight:[[71.5, 6], [72.0, -5], [71.5, 6]], parkCheck:[[-6, 39.6], [-8, 54], [-20, 41], [-6, 39.6]], lamps:[[-9.2, -8.6], [9.2, -8.6], [9.2, 8.6], [-9.2, 8.6], [-9.2, -8.6]], seaRunN:[[73.4, -27], [73.6, -12], [73.4, -2], [73.6, -12], [73.4, -27]], seaRun:[[73.4, -27], [73.6, -4], [73.4, 20], [73.6, -4], [73.4, -27]], clean:LOOP_CLEAN, dogMorning:[[-55.8, -28.3], [-48, -28.2], [-40.5, -28.2], [-48, -28.4], [-55.8, -28.4], [-60.6, -28.6], [-55.8, -28.3]],
   dogEvening:[[-55.8, -28.3], [-50, -28.3], [-44.5, -28.3], [-50, -28.4], [-55.8, -28.3]] };
 // props that make a place readable: the café's take-away counter, a chair at grandma's door and at the nurse's, the stoop by 3B,
 // the lost-and-found box on the laundry's folding table, the slot by the empty house's boarded door, a stack of crates at the harbour
@@ -231,6 +248,12 @@ chairAt(-57.35, -27.3, 0); chairAt(-54.4, -27.3, Math.PI); chairAt(57.6, -27.35,
   for (let i=0;i<3;i++) pbox(1.6, 0.05, 0.13, '#c8b8d8', 0, 0.42, -0.16 + i*0.16, 0.02, 0, g); for (let i=0;i<2;i++) pbox(1.6, 0.12, 0.05, '#c8b8d8', 0, 0.6 + i*0.17, -0.27, 0.02, 0, g);
   [-0.68, 0.68].forEach(sx=>pbox(0.08, 0.44, 0.48, '#5a5470', sx, 0, -0.02, 0.01, 0, g)); WORLD.addCollider({ cx:75.05, cz:20.0, ux:0, uz:1, hx:0.85, hz:0.3, y0:G, y1:G + 0.9, glass:false, owner:'bench', name:'sea bench' }); }
 pbox(0.36, 0.38, 0.36, '#7a6a5a', 76.0, G, -30.0, 0.04);
+// batch 10 props: a park bench for the chess friends, two chairs at H21's door, three pots at H19 and one at H20
+{ const g = new THREE.Group(); g.position.set(-14.0, G, 50.0); PROPS.add(g); for (let i=0;i<3;i++) pbox(1.6, 0.05, 0.13, '#c8b8d8', 0, 0.42, -0.16 + i*0.16, 0.02, 0, g); for (let i=0;i<2;i++) pbox(1.6, 0.12, 0.05, '#c8b8d8', 0, 0.6 + i*0.17, -0.27, 0.02, 0, g);
+  [-0.68, 0.68].forEach(sx=>pbox(0.08, 0.44, 0.48, '#5a5470', sx, 0, -0.02, 0.01, 0, g)); WORLD.addCollider({ cx:-14.0, cz:50.0, ux:1, uz:0, hx:0.85, hz:0.3, y0:G, y1:G + 0.9, glass:false, owner:'bench', name:'park bench' }); }
+chairAt(49.3, 28.7, -Math.PI/2); chairAt(50.9, 28.7, -Math.PI/2);
+const POTS = [[23.0, 28.75], [23.6, 28.95], [24.2, 28.75], [27.6, 28.75]].map(([x, z])=>{ const pot = pbox(0.26, 0.26, 0.26, '#c87a5a', x, G, z, 0.05); pbox(0.3, 0.26, 0.3, '#6aa05a', x, G + 0.26, z, 0.1);
+  WORLD.addCollider({ cx:x, cz:z, ux:1, uz:0, hx:0.15, hz:0.15, y0:G, y1:G + 0.6, glass:false, owner:'pot', name:'pot' }); return pot; }); chairAt(11.3, -62.0, -Math.PI/2, '#c8e8d0');   // (batch 8: the registrar's chair under the clinic eaves)
 { const g = new THREE.Group(); g.position.set(36.3, G, 2.2); PROPS.add(g); pbox(1.5, 0.06, 0.06, '#d83a4a', 0, 0.6, 0, 0.02, 0, g); [-0.6, 0.6].forEach(sx=>pbox(0.6, 0.6, 0.05, '#2a2a30', sx, 0.02, 0, 0.28, 0, g));
   pbox(0.24, 0.06, 0.12, '#2a2a30', -0.35, 0.86, 0, 0.02, 0, g); pbox(0.06, 0.06, 0.5, '#5a5470', 0.62, 0.95, 0, 0.02, 0, g); const bell = pbox(0.08, 0.08, 0.08, '#f4d24a', 0.62, 1.0, 0.18, 0.03, 0, g); PL.BIKE_BELL = bell;
   WORLD.addCollider({ cx:36.3, cz:2.2, ux:1, uz:0, hx:0.8, hz:0.2, y0:G, y1:G + 1, glass:false, owner:'bike', name:'courier bicycle' }); }
@@ -278,6 +301,12 @@ const ROOM = (()=>{ const d = PL.H01.door, ox = d.cx, oz = d.cz + 2.6, y0 = -40,
    THE CAST (phase 1: 15 of the 102). Looks: the spec's colours, index's shapes. Outfits: casual / work / home.
    --------------------------------------------------------------------- */
 const SKIN = ['#F0C8AA', '#DFAC86', '#C68F69', '#AB7453', '#89583F', '#684430'];
+// residents (batch 8+): a look from a few values — the spec's colours and the one piece that tells them apart; work / casual / home outfits
+const lightC = (c, k) => { const o = new THREE.Color(c); o.lerp(new THREE.Color('#ffffff'), k); return '#' + o.getHexString(); };
+function RL(hair, h, w, skin, hairC, coat, pants, x = {}){ const piece = x.piece || null, comps = piece ? [piece[0]] : [];
+  const casual = { coat, sleeve:x.sleeve || coat, pants, collar:x.collar || lightC(coat, 0.4), comps };
+  return { hair, h, w, glasses:x.glasses, beard:x.beard, cane:x.cane, hunch:x.hunch, capC:x.capC, hatC:x.hatC, s:x.s, head:x.head, freq:x.freq, ...(piece ? { [piece[0]]:piece[1] } : {}),
+    fixed:{ skin:SKIN[skin], hair:hairC, shoes:x.shoes || '#2a2a30', sole:'#e8e2ea' }, outfits:{ casual, work:{ ...casual }, home:{ coat:lightC(coat, 0.45), sleeve:lightC(coat, 0.45), pants, collar:lightC(coat, 0.45), comps:[] } } }; }
 const CAST = [
   { id:'K01', name:'长椅上的人', home:'B3', speed:1.3, look:{ hair:'long', h:1.0, w:1.0, fixed:{ skin:'#F0C8AA', hair:'#5a3424', shoes:'#2a2a30', sole:'#e8e2ea' },
       outfits:{ casual:{ coat:'#E0A24A', sleeve:'#E0A24A', pants:'#3a4a7a', collar:'#f2eef4' }, home:{ coat:'#efe6d6', sleeve:'#efe6d6', pants:'#3a4a7a', collar:'#efe6d6' } } } },
@@ -366,6 +395,73 @@ const CAST = [
       outfits:{ casual:{ coat:'#f4b8c8', sleeve:'#f4b8c8', pants:'#5a4a58', collar:'#ffffff' }, home:{ coat:'#f2e4ea', sleeve:'#f2e4ea', pants:'#5a4a58', collar:'#f2e4ea' } } } },
   { id:'D46', name:'接送照顾者', home:'H07', speed:1.05, look:{ hair:'bun', h:0.96, w:1.04, hunch:0.1, umb:'#f49a3a', fixed:{ skin:'#C68F69', hair:'#a8a8ac', shoes:'#4a3a40', sole:'#e8e2ea' },
       outfits:{ casual:{ coat:'#c8a890', sleeve:'#c8a890', pants:'#4a4048', collar:'#f2e4cc' }, home:{ coat:'#e0ccc0', sleeve:'#e0ccc0', pants:'#4a4048', collar:'#e0ccc0' } } } },
+  // batch 8: residents — the office, the clinic, the school, the station, the harbour
+  { id:'D01', name:'档案员', home:'H04', speed:1.2, look:RL('short', 1.0, 1.0, 0, '#5a3424', '#8a8a7a', '#4a4a50', { piece:['bag', '#8a5a3a'] }) },
+  { id:'D02', name:'窗口办事员', home:'H06', speed:1.2, look:RL('bun', 0.98, 0.96, 1, '#2a2018', '#c8b8d8', '#4a4a58', { glasses:true }) },
+  { id:'D03', name:'测绘员', home:'H07', speed:1.3, look:RL('cap', 1.04, 1.0, 2, '#1a1416', '#8a9a6a', '#4a4a48', { piece:['bag', '#f4c83a'], capC:'#5a6a3a' }) },
+  { id:'D04', name:'制图助理', home:'H08', speed:1.25, look:RL('pony', 0.96, 0.94, 0, '#7a4a2a', '#e8d8a8', '#5a5a64', { shoes:'#f4e08a' }) },
+  { id:'D06', name:'接待员', home:'H10', speed:1.2, look:RL('long', 0.98, 0.94, 2, '#2a1a14', '#f2e8f0', '#4a4a58', { piece:['scarf', '#3a6ad0'] }) },
+  { id:'D08', name:'校务管理员', home:'H02', speed:1.1, look:RL('bald', 1.0, 1.06, 1, '#a8a8ac', '#8a7a6a', '#3a3a40', { piece:['vest', '#5a5a50'] }) },
+  { id:'D09', name:'诊所登记员', home:'H05', speed:1.2, look:RL('pony', 0.98, 0.98, 2, '#141016', '#c8e8d0', '#4a5a50', { piece:['bag', '#8ac8a0'] }) },
+  { id:'D10', name:'港口记账员', home:'APT_N', speed:1.25, look:RL('short', 1.02, 1.04, 3, '#1a1416', '#efe4d0', '#3a3a48', { piece:['vest', '#2a3a6a'], sleeve:'#2a3a6a' }) },
+  { id:'D11', name:'车站票务员', home:'H12', speed:1.2, look:RL('cap', 0.98, 0.96, 0, '#4a3020', '#5a4a8a', '#3a3a48', { capC:'#7a4aa0' }) },
+  { id:'D56', name:'北仓理货员', home:'APT_N', speed:1.3, look:RL('short', 1.02, 1.1, 3, '#141016', '#efe4d0', '#3a3a48', { piece:['vest', '#3a6ab0'] }) },
+  { id:'D57', name:'市场摊主', home:'APT_N', speed:1.15, look:RL('short', 1.0, 1.06, 2, '#5a3424', '#d8d0c8', '#4a4048', { piece:['apron', '#c8a0c8'] }) },
+  // batch 9: the shops and those who come to them
+  { id:'D05', name:'财务员', home:'H09', speed:1.25, look:RL('short', 1.0, 1.04, 1, '#2a2018', '#6a7a8a', '#3a3a44', { shoes:'#5a4a3a' }) },
+  { id:'D07', name:'学校助教', home:'H11', speed:1.25, look:RL('short', 0.98, 0.96, 3, '#1a1416', '#d8c8b8', '#4a4a58', { piece:['scarf', '#f49a3a'] }) },
+  { id:'D12', name:'蔬果店员', home:'H13', speed:1.35, look:RL('short', 1.0, 1.0, 1, '#4a3020', '#e8e0c8', '#4a5a40', { piece:['apron', '#5a9a4a'] }) },
+  { id:'D13', name:'杂货店员', home:'H14', speed:1.2, look:RL('beanie', 0.98, 1.0, 2, '#2a1a14', '#d8d0c0', '#4a4a50', { hatC:'#c83a3a' }) },
+  { id:'D14', name:'熟食店主', home:'H15', speed:1.15, look:RL('short', 1.02, 1.1, 2, '#1a1416', '#f4f0ea', '#4a4a50', { piece:['apron', '#ffffff'] }) },
+  { id:'D15', name:'糖果店员', home:'H16', speed:1.2, look:RL('cap', 0.96, 0.96, 0, '#7a4a2a', '#f4c8d8', '#5a4a58', { capC:'#f4c83a' }) },
+  { id:'D16', name:'西角书店员', home:'H17', speed:1.1, look:RL('short', 0.98, 0.96, 0, '#a8a8ac', '#9a8a7a', '#4a4a50', { piece:['bag', '#7a5a8a'] }) },
+  { id:'D17', name:'南书店员', home:'H18', speed:1.15, look:RL('long', 0.98, 0.96, 1, '#2a2018', '#d8d0e0', '#4a4a58', { piece:['scarf', '#2a3a6a'] }) },
+  { id:'D18', name:'电器修理员', home:'H19', speed:1.2, look:RL('short', 1.0, 1.06, 3, '#141016', '#8a7a9a', '#5a5068', { piece:['bag', '#5a5068'] }) },
+  { id:'D19', name:'自行车学徒', home:'H20', speed:1.4, look:RL('cap', 1.0, 0.98, 2, '#2a1a14', '#d8c8b8', '#3a3a48', { capC:'#d83a4a' }) },
+  { id:'D20', name:'文具店助手', home:'H21', speed:1.3, look:RL('pony', 0.96, 0.94, 1, '#5a3424', '#f2eef4', '#4a4a58', { sleeve:'#a8c8e8' }) },
+  { id:'D21', name:'小酒馆店员', home:'APT_S', speed:1.25, look:RL('short', 1.0, 1.0, 4, '#141016', '#e8e0e8', '#3a3040', { piece:['apron', '#5a3a6a'] }) },
+  { id:'D25', name:'爱看橱窗的学生', home:'H04', speed:1.4, look:RL('pigtails', 1, 1, 2, '#3a2418', '#a8d8f0', '#5a5a68', { s:0.7, head:1.25, freq:8.5, shoes:'#f4d24a' }) },
+  { id:'D31', name:'带餐盒学生', home:'H11', speed:1.45, look:RL('pony', 1, 1, 2, '#2a1a14', '#f4c8a8', '#4a4a58', { s:0.7, head:1.25, freq:8.5, piece:['bag', '#e88a5a'] }) },
+  { id:'D35', name:'翻译者', home:'H13', speed:1.2, look:RL('bun', 0.98, 0.96, 0, '#5a3424', '#a8b8d8', '#4a4a58', { piece:['scarf', '#3a6ad0'] }) },
+  { id:'D40', name:'食谱记录者', home:'H18', speed:1.1, look:RL('bun', 0.98, 1.06, 2, '#2a2018', '#f4c8d8', '#5a5050', { piece:['apron', '#f48ab0'] }) },
+  { id:'D42', name:'模型制作者', home:'H20', speed:1.2, look:RL('short', 1.0, 0.98, 0, '#4a3020', '#c8b098', '#4a4a50', { piece:['bag', '#a8805a'] }) },
+  // batch 10: students, people working at home, the retired
+  { id:'D23', name:'跳格子学生', home:'H01', speed:1.45, look:RL('short', 1, 1, 1, '#3a2a22', '#e8a8c8', '#4a5a8a', { s:0.7, head:1.25, freq:8.5, piece:['pack', '#a8d8f0'] }) },
+  { id:'D24', name:'捡叶子学生', home:'H02', speed:1.45, look:RL('cap', 1, 1, 0, '#5a3424', '#f4e8c8', '#4a4a58', { s:0.7, head:1.25, freq:8.5, capC:'#5a9a4a' }) },
+  { id:'D26', name:'修车学生', home:'H06', speed:1.5, look:RL('short', 1, 1, 3, '#141016', '#7aa0b8', '#3a3a48', { s:0.72, head:1.25, freq:8.5, piece:['pack', '#a83a3a'] }) },
+  { id:'D28', name:'画画学生', home:'H08', speed:1.45, look:RL('short', 1, 1, 2, '#2a1a14', '#f4e0a0', '#4a5a8a', { s:0.7, head:1.25, freq:8.5, sleeve:'#5a7ae0' }) },
+  { id:'D29', name:'绕水坑学生', home:'H09', speed:1.45, look:RL('beanie', 1, 1, 4, '#141016', '#c8d8e8', '#3a3a48', { s:0.7, head:1.25, freq:8.5, hatC:'#3a4a8a' }) },
+  { id:'D30', name:'看钟学生', home:'H10', speed:1.45, look:RL('short', 1, 1, 0, '#4a3020', '#d8e8c8', '#4a4a58', { s:0.7, head:1.25, freq:8.5, glasses:true }) },
+  { id:'D32', name:'爱数台阶学生', home:'H05', speed:1.45, look:RL('short', 1, 1, 5, '#141016', '#e8c8e8', '#4a4a58', { s:0.7, head:1.25, freq:8.5 }) },
+  { id:'D33', name:'安静读书学生', home:'H03', speed:1.4, look:RL('long', 1, 1, 1, '#3a2418', '#efe6d6', '#5a5a68', { s:0.7, head:1.25, freq:8.5, piece:['pack', '#e8dcc8'] }) },
+  { id:'D34', name:'插画者', home:'H12', speed:1.15, look:RL('long', 1.0, 0.96, 1, '#5a3424', '#c8a8d8', '#4a4a58', { sleeve:'#b898c8' }) },
+  { id:'D36', name:'远程职员', home:'H14', speed:1.15, look:RL('short', 1.02, 1.02, 2, '#1a1416', '#f4f4f8', '#8a8a96') },
+  { id:'D37', name:'缝纫者', home:'H15', speed:1.1, look:RL('bun', 0.96, 1.0, 3, '#2a1a14', '#d8a8a8', '#4a4048', { piece:['bag', '#f49a3a'] }) },
+  { id:'D38', name:'陶器修补者', home:'H16', speed:1.15, look:RL('short', 1.0, 1.0, 1, '#4a3020', '#f2ecdc', '#5a5a50', { collar:'#a8a8a0' }) },
+  { id:'D39', name:'音乐练习者', home:'H17', speed:1.2, look:RL('long', 1.0, 0.94, 4, '#141016', '#4a4a58', '#2a2a30', { piece:['scarf', '#e8e4ec'] }) },
+  { id:'D41', name:'植物照顾者', home:'H19', speed:1.1, look:RL('short', 0.98, 1.0, 1, '#5a3424', '#a8c8a0', '#4a5a48', { piece:['apron', '#6a9a5a'] }) },
+  { id:'D43', name:'自由摄影者', home:'H21', speed:1.25, look:RL('short', 1.0, 0.98, 2, '#2a2018', '#5a5a6a', '#3a3a44', { piece:['bag', '#2a2a30'] }) },
+  { id:'D44', name:'居家校对者', home:'H22', speed:1.2, look:RL('pony', 0.98, 0.96, 1, '#2a1a14', '#e8e0e8', '#4a4a58', { piece:['scarf', '#c83a3a'] }) },
+  { id:'D45', name:'晨间买菜者', home:'H12', speed:0.95, look:RL('bun', 0.94, 1.04, 1, '#d8d4d0', '#9a7aa8', '#4a4048', { hunch:0.15, piece:['bag', '#8a5aa8'] }) },
+  { id:'D47', name:'修伞老人', home:'H14', speed:0.9, look:RL('cap', 0.98, 1.0, 0, '#d8d4d0', '#8a8a7a', '#4a4a48', { hunch:0.2, capC:'#5a5a50', cane:true }) },
+  { id:'D48', name:'看船居民', home:'H19', speed:0.95, look:RL('cap', 0.98, 0.98, 1, '#a8a8ac', '#9a9aa8', '#4a4a50', { hunch:0.12, capC:'#7a7a80', piece:['scarf', '#8a8a98'] }) },
+  { id:'D49', name:'交换盆栽邻居', home:'H20', speed:0.95, look:RL('bun', 0.96, 1.08, 3, '#d8d4d0', '#a8b0c8', '#4a4a58', { hunch:0.12 }) },
+  { id:'D50', name:'公园棋友A', home:'H16', speed:0.95, look:RL('cap', 1.0, 1.0, 2, '#a8a8ac', '#7a6a5a', '#3a3a40', { hunch:0.15, capC:'#3a3a40' }) },
+  { id:'D51', name:'公园棋友B', home:'H17', speed:0.95, look:RL('beanie', 0.98, 1.02, 4, '#d8d4d0', '#6a7a8a', '#3a3a40', { hunch:0.15, hatC:'#6a5a4a' }) },
+  { id:'D52', name:'散步居民', home:'H08', speed:0.85, look:RL('short', 0.96, 1.0, 1, '#d8d4d0', '#a8b8c8', '#4a4a58', { hunch:0.2, cane:true }) },
+  { id:'D53', name:'照顾伴侣者', home:'H21', speed:1.0, look:RL('short', 0.98, 1.0, 2, '#a8a8ac', '#b8a8c8', '#4a4a58', { hunch:0.1 }) },
+  { id:'D54', name:'晒太阳居民', home:'H21', speed:0.8, look:RL('bun', 0.94, 1.0, 1, '#d8d4d0', '#d8c8b8', '#5a4a48', { hunch:0.3, piece:['scarf', '#a83a3a'] }) },
+  { id:'D55', name:'邻里烘焙者', home:'H03', speed:1.0, look:RL('bun', 0.96, 1.06, 1, '#a8a8ac', '#f4d88a', '#5a5050', { hunch:0.1, piece:['scarf', '#f4c83a'] }) },
+  // batch 11: the night and the early shifts
+  { id:'D58', name:'车站晚班值勤', home:'APT_S', speed:1.2, look:RL('cap', 1.0, 1.0, 1, '#2a2018', '#5a6a8a', '#2a3050', { capC:'#5a6a8a' }) },
+  { id:'D59', name:'渡轮售票者', home:'APT_N', speed:1.2, look:RL('short', 0.98, 0.98, 0, '#5a3424', '#e8f0f4', '#3a4a5a', { sleeve:'#7ac0d8' }) },
+  { id:'D60', name:'学校夜间值守', home:'H06', speed:1.15, look:RL('short', 1.0, 1.04, 4, '#141016', '#4a4a58', '#2a2a30', { piece:['bag', '#f4d24a'] }) },
+  { id:'D61', name:'路灯维护者', home:'APT_S', speed:1.2, look:RL('cap', 1.0, 1.0, 2, '#1a1416', '#d8c88a', '#4a4a48', { capC:'#d8c88a', piece:['vest', '#e8d27a'] }) },
+  { id:'D62', name:'港口晚班值守', home:'APT_N', speed:1.2, look:RL('cap', 1.02, 1.04, 3, '#141016', '#2a3a5a', '#2a2a30', { capC:'#2a3a5a' }) },
+  { id:'D63', name:'夜间送餐者', home:'APT_S', speed:1.6, look:RL('cap', 1.0, 0.98, 1, '#2a2018', '#8a8a90', '#3a3a40', { capC:'#7a7a80', piece:['pack', '#f49a3a'] }) },
+  { id:'D64', name:'公园早班维护', home:'APT_S', speed:1.2, look:RL('cap', 0.98, 1.0, 0, '#5a3424', '#a8d8a8', '#4a5a48', { capC:'#a8d8a8' }) },
+  { id:'D65', name:'公寓保洁者', home:'APT_S', speed:1.15, look:RL('bun', 0.98, 1.0, 3, '#141016', '#a898a8', '#4a4048', { piece:['apron', '#8a7a8a'] }) },
+  { id:'D66', name:'钟塔维护者', home:'H04', speed:1.2, look:RL('short', 1.02, 1.02, 2, '#2a1a14', '#6a7a8a', '#3a3a48', { piece:['bag', '#8a5a3a'] }) },
   { id:'D22', name:'便利店中班', home:'APT_S', speed:1.45, look:{ hair:'pony', h:0.98, w:0.96,
       fixed:{ skin:'#DFAC86', hair:'#2a1a14', shoes:'#e8e4ec', sole:'#e8e2ea' }, outfits:{ work:{ coat:'#f4f6fb', sleeve:'#3a6ab0', pants:'#3a4058', collar:'#3a6ab0' }, casual:{ coat:'#c8a8c8', sleeve:'#c8a8c8', pants:'#3a4058', collar:'#f2eef4' } } } },
 ];
@@ -466,6 +562,89 @@ let DAYS = null; function days(){ return {
         ['15:10', { act:'work', at:'BIKE_REPAIR_STAND', anim:'crouch' }], ['18:30', { act:'home', outfit:'home' }] ],
   D27:[ ['00:00', { act:'home', outfit:'home' }], ['08:30', { act:'shell', at:'SCHOOL', outfit:'casual' }], ['15:05', { act:'event', ev:'D46P', role:'child', at:'SCHOOL_WAIT' }], ['16:20', { act:'home', outfit:'home' }] ],
   D46:[ ['00:00', { act:'home', outfit:'home' }], ['09:00', { act:'home', outfit:'casual' }], ['15:05', { act:'event', ev:'D46P', role:'carer', at:'SCHOOL_WAIT2' }], ['16:20', { act:'home', outfit:'home' }] ],
+  // batch 8 days (office hours 09–17 with each one's noon; the harbour from six; staggered home times)
+  D01:[ ['00:00', { act:'home', outfit:'home' }], ['09:00', { act:'shell', at:'OFFICE', outfit:'work' }], ['12:20', { act:'event', ev:'D01P', role:'p', at:'OFFICE_COL' }], ['13:15', { act:'shell', at:'OFFICE' }], ['17:40', { act:'home', outfit:'home' }] ],
+  D02:[ ['00:00', { act:'home', outfit:'home' }], ['09:00', { act:'shell', at:'OFFICE', outfit:'work' }], ['12:25', { act:'event', ev:'D02S', role:'p', at:'OFFICE_STEP_R' }], ['13:20', { act:'shell', at:'OFFICE' }], ['17:48', { act:'home', outfit:'home' }] ],
+  D03:[ ['00:00', { act:'home', outfit:'home' }], ['09:00', { act:'shell', at:'OFFICE', outfit:'work' }], ['17:50', { act:'event', ev:'D03C', role:'p', at:'NORTH_CURB2' }], ['19:20', { act:'home', outfit:'home' }] ],
+  D04:[ ['00:00', { act:'home', outfit:'home' }], ['09:00', { act:'shell', at:'OFFICE', outfit:'work' }], ['12:30', { act:'event', ev:'D04M', role:'p', at:'PLAZA_E' }], ['13:30', { act:'shell', at:'OFFICE' }], ['18:04', { act:'home', outfit:'home' }] ],
+  D06:[ ['00:00', { act:'home', outfit:'home' }], ['09:00', { act:'shell', at:'OFFICE', outfit:'work' }], ['12:20', { act:'event', ev:'D06R', role:'p', at:'ARC_E' }], ['13:10', { act:'shell', at:'OFFICE' }], ['18:20', { act:'home', outfit:'home' }] ],
+  D08:[ ['00:00', { act:'home', outfit:'home' }], ['08:00', { act:'shell', at:'SCHOOL', outfit:'work' }], ['17:30', { act:'event', ev:'D08L', role:'p', at:'SCHOOL_LANE' }], ['18:30', { act:'home', outfit:'home' }] ],
+  D09:[ ['00:00', { act:'home', outfit:'home' }], ['08:40', { act:'shell', at:'CLINIC', outfit:'work' }], ['12:10', { act:'event', ev:'D09E', role:'p', at:'CLINIC_EAVES' }], ['13:00', { act:'shell', at:'CLINIC' }], ['17:40', { act:'home', outfit:'home' }] ],
+  D10:[ ['00:00', { act:'shell', at:'APT_N', outfit:'home' }], ['06:30', { act:'work', at:'CRATES_B', anim:'carryBox', outfit:'work' }], ['08:30', { act:'event', ev:'D10C', role:'p', at:'CRATES_B' }],
+        ['09:10', { act:'work', at:'CRATES_B', anim:'carryBox' }], ['10:30', { act:'stand', at:'SHED_SHADE', anim:'idle' }], ['11:30', { act:'work', at:'CRATES_B', anim:'carryBox' }], ['15:00', { act:'shell', at:'APT_N', outfit:'home' }] ],
+  D11:[ ['00:00', { act:'home', outfit:'home' }], ['09:00', { act:'work', at:'STATION_DESK2', anim:'look', outfit:'work' }], ['14:30', { act:'event', ev:'D11T', role:'p', at:'STATION_TREE' }],
+        ['15:00', { act:'work', at:'STATION_DESK2', anim:'look' }], ['17:40', { act:'home', outfit:'home' }] ],
+  D56:[ ['00:00', { act:'shell', at:'APT_N', outfit:'home' }], ['06:00', { act:'work', at:'CRATES_D', anim:'carryBox', outfit:'work' }], ['06:30', { act:'event', ev:'D56O', role:'p', at:'CRATES_D' }],
+        ['07:15', { act:'work', at:'CRATES_D', anim:'carryBox' }], ['12:00', { act:'shell', at:'APT_N', outfit:'home' }] ],
+  D57:[ ['00:00', { act:'shell', at:'APT_N', outfit:'home' }], ['06:10', { act:'work', at:'MARKET2', anim:'arrange', outfit:'work' }], ['11:00', { act:'event', ev:'D57M', role:'p', at:'MARKET2' }],
+        ['11:40', { act:'stand', at:'MARKET_LUNCH', anim:'idle' }], ['12:40', { act:'shell', at:'APT_N', outfit:'home' }] ],
+  // batch 9 days. Shops 09–18 (the greengrocer opens 10:30: the flowers first); each one's single act in its anchor
+  D12:[ ['00:00', { act:'home', outfit:'home' }], ['07:40', { act:'event', ev:'D12F', role:'p', at:'FLOWERS_PICK', outfit:'work' }], ['10:30', { act:'work', at:'GREENS_STAND', anim:'arrange' }], ['18:30', { act:'home', outfit:'home' }] ],
+  D13:[ ['00:00', { act:'home', outfit:'home' }], ['09:00', { act:'work', at:'GROCER_STAND', anim:'arrange', outfit:'work' }], ['18:00', { act:'event', ev:'D13N', role:'giver', at:'GROCER_STAND' }], ['19:00', { act:'home', outfit:'home' }] ],
+  D14:[ ['00:00', { act:'home', outfit:'home' }], ['09:00', { act:'work', at:'DELI_STAND', anim:'arrange', outfit:'work' }], ['12:20', { act:'event', ev:'D14L', role:'giver', at:'DELI_STAND' }], ['13:00', { act:'work', at:'DELI_STAND', anim:'arrange' }],
+        ['16:10', { act:'event', ev:'D31B', role:'taker', at:'DELI_STAND' }], ['17:15', { act:'work', at:'DELI_STAND', anim:'wipe' }], ['18:40', { act:'home', outfit:'home' }] ],
+  D15:[ ['00:00', { act:'home', outfit:'home' }], ['09:00', { act:'work', at:'SWEETS_STAND', anim:'arrange', outfit:'work' }], ['15:30', { act:'event', ev:'D15S', role:'p', at:'SWEETS_STAND' }], ['16:45', { act:'work', at:'SWEETS_STAND', anim:'arrange' }], ['18:30', { act:'home', outfit:'home' }] ],
+  D16:[ ['00:00', { act:'home', outfit:'home' }], ['09:00', { act:'work', at:'BOOKS_W_STAND', anim:'arrange', outfit:'work' }], ['12:10', { act:'event', ev:'D35R', role:'taker', at:'BOOKS_W_STAND' }], ['13:00', { act:'work', at:'BOOKS_W_STAND', anim:'arrange' }],
+        ['14:30', { act:'event', ev:'D16X', role:'a', at:'ARC_MID_N' }], ['15:00', { act:'work', at:'BOOKS_W_STAND', anim:'arrange' }], ['18:20', { act:'home', outfit:'home' }] ],
+  D17:[ ['00:00', { act:'home', outfit:'home' }], ['09:00', { act:'work', at:'BOOKS_S_STAND', anim:'arrange', outfit:'work' }], ['14:30', { act:'event', ev:'D16X', role:'b', at:'ARC_MID_S' }], ['15:00', { act:'work', at:'BOOKS_S_STAND', anim:'arrange' }], ['18:30', { act:'home', outfit:'home' }] ],
+  D18:[ ['00:00', { act:'home', outfit:'home' }], ['09:00', { act:'work', at:'REPAIR_STAND', anim:'mend', outfit:'work' }], ['18:30', { act:'event', ev:'D18S', role:'giver', at:'REPAIR_STAND' }], ['19:30', { act:'home', outfit:'home' }] ],
+  D19:[ ['00:00', { act:'home', outfit:'home' }], ['09:00', { act:'work', at:'BIKE_REPAIR_C', anim:'crouch', outfit:'work' }], ['17:30', { act:'event', ev:'D19W', role:'p', at:'BIKE_REPAIR_C' }], ['18:30', { act:'home', outfit:'home' }] ],
+  D20:[ ['00:00', { act:'home', outfit:'home' }], ['09:00', { act:'work', at:'STATIONER_C', anim:'arrange', outfit:'work' }], ['13:50', { act:'event', ev:'D20K', role:'giver', at:'SCHOOL_GATE2' }], ['17:00', { act:'work', at:'STATIONER_C', anim:'arrange' }], ['18:40', { act:'home', outfit:'home' }] ],
+  D21:[ ['00:00', { act:'work', at:'TAVERN_STAND', anim:'wipe', outfit:'work' }], ['02:00', { act:'shell', at:'APT_S', outfit:'home' }], ['16:00', { act:'work', at:'TAVERN_STAND', anim:'arrange', outfit:'work' }],
+        ['17:40', { act:'event', ev:'D21C', role:'p', at:'TAVERN_STAND' }], ['18:20', { act:'event', ev:'D21W', role:'p', at:'ALLEY_MOUTH' }], ['18:50', { act:'work', at:'TAVERN_STAND', anim:'wipe' }] ],
+  D05:[ ['00:00', { act:'home', outfit:'home' }], ['09:00', { act:'shell', at:'OFFICE', outfit:'work' }], ['18:15', { act:'event', ev:'D13N', role:'taker', at:'GROCER_C' }], ['19:40', { act:'home', outfit:'home' }] ],
+  D07:[ ['00:00', { act:'home', outfit:'home' }], ['08:20', { act:'shell', at:'SCHOOL', outfit:'work' }], ['13:50', { act:'event', ev:'D20K', role:'taker', at:'SCHOOL_GATE' }], ['15:00', { act:'event', ev:'D07B', role:'p', at:'SCHOOL_GATE2' }],
+        ['15:45', { act:'shell', at:'SCHOOL' }], ['17:30', { act:'home', outfit:'home' }] ],
+  D25:[ ['00:00', { act:'home', outfit:'home' }], ['08:30', { act:'shell', at:'SCHOOL', outfit:'casual' }], ['16:00', { act:'event', ev:'D15S', role:'child', at:'SWEETS_C' }], ['17:30', { act:'home', outfit:'home' }] ],
+  D31:[ ['00:00', { act:'home', outfit:'home' }], ['08:30', { act:'shell', at:'SCHOOL', outfit:'casual' }], ['16:20', { act:'event', ev:'D31B', role:'giver', at:'DELI_C' }], ['18:00', { act:'home', outfit:'home' }] ],
+  D35:[ ['00:00', { act:'home', outfit:'home' }], ['09:00', { act:'home', outfit:'casual' }], ['12:10', { act:'event', ev:'D35R', role:'giver', at:'BOOKS_W_C' }], ['13:40', { act:'home', outfit:'home' }] ],
+  D40:[ ['00:00', { act:'home', outfit:'home' }], ['09:00', { act:'home', outfit:'casual' }], ['12:20', { act:'event', ev:'D14L', role:'taker', at:'DELI_C' }], ['13:40', { act:'home', outfit:'home' }] ],
+  D42:[ ['00:00', { act:'home', outfit:'home' }], ['09:00', { act:'home', outfit:'casual' }], ['18:40', { act:'event', ev:'D18S', role:'taker', at:'REPAIR_C' }], ['20:20', { act:'home', outfit:'home' }] ],
+  // batch 10 days: school 08:30–15:00 and each child's own way home; one way out for those working at home; the retired keep near home
+  D23:[ ['00:00', { act:'home', outfit:'home' }], ['08:30', { act:'shell', at:'SCHOOL', outfit:'casual' }], ['15:20', { act:'event', ev:'D23H', role:'p', at:'SCHOOL_PAVE' }], ['17:00', { act:'home', outfit:'home' }] ],
+  D24:[ ['00:00', { act:'home', outfit:'home' }], ['08:30', { act:'shell', at:'SCHOOL', outfit:'casual' }], ['15:50', { act:'event', ev:'D24L', role:'p', at:'NORTH_CURB2' }], ['17:20', { act:'home', outfit:'home' }] ],
+  D26:[ ['00:00', { act:'home', outfit:'home' }], ['08:30', { act:'shell', at:'SCHOOL', outfit:'casual' }], ['16:50', { act:'event', ev:'D26W', role:'p', at:'BIKE_REPAIR_C' }], ['19:00', { act:'home', outfit:'home' }] ],
+  D28:[ ['00:00', { act:'home', outfit:'home' }], ['08:30', { act:'shell', at:'SCHOOL', outfit:'casual' }], ['15:30', { act:'event', ev:'D28D', role:'p', at:'SCHOOL_PAVE' }], ['17:00', { act:'home', outfit:'home' }] ],
+  D29:[ ['00:00', { act:'home', outfit:'home' }], ['08:30', { act:'shell', at:'SCHOOL', outfit:'casual' }], ['16:20', { act:'event', ev:'D29P', role:'p', at:'ARC_PILLARS' }], ['18:20', { act:'home', outfit:'home' }] ],
+  D30:[ ['00:00', { act:'home', outfit:'home' }], ['08:30', { act:'shell', at:'SCHOOL', outfit:'casual' }], ['16:30', { act:'event', ev:'D30C', role:'p', at:'CLOCKSHOP_C' }], ['18:00', { act:'home', outfit:'home' }] ],
+  D32:[ ['00:00', { act:'home', outfit:'home' }], ['08:30', { act:'shell', at:'SCHOOL', outfit:'casual' }], ['15:10', { act:'event', ev:'D32S', role:'p', at:'STEPS_TOP' }], ['16:40', { act:'home', outfit:'home' }] ],
+  D33:[ ['00:00', { act:'home', outfit:'home' }], ['08:30', { act:'shell', at:'SCHOOL', outfit:'casual' }], ['16:40', { act:'event', ev:'D33R', role:'giver', at:'BOOKS_S_C' }], ['18:30', { act:'home', outfit:'home' }] ],
+  D34:[ ['00:00', { act:'home', outfit:'home' }], ['09:00', { act:'home', outfit:'casual' }], ['12:40', { act:'event', ev:'D34L', role:'p', at:'CAFE_OUT' }], ['14:30', { act:'home', outfit:'home' }] ],
+  D36:[ ['00:00', { act:'home', outfit:'home' }], ['09:00', { act:'home', outfit:'casual' }], ['17:40', { act:'event', ev:'D36S', role:'p', at:'RES_S' }], ['18:30', { act:'home', outfit:'home' }] ],
+  D37:[ ['00:00', { act:'home', outfit:'home' }], ['09:00', { act:'home', outfit:'casual' }], ['15:40', { act:'event', ev:'D37C', role:'giver', at:'H05_C' }], ['17:30', { act:'home', outfit:'home' }] ],
+  D38:[ ['00:00', { act:'home', outfit:'home' }], ['09:00', { act:'home', outfit:'casual' }], ['17:30', { act:'event', ev:'D38C', role:'giver', at:'CAFE_FRONT' }], ['19:00', { act:'home', outfit:'home' }] ],
+  D39:[ ['00:00', { act:'home', outfit:'home' }], ['09:00', { act:'home', outfit:'casual' }], ['18:00', { act:'event', ev:'D39M', role:'p', at:'H17_STEP' }], ['18:40', { act:'home', outfit:'home' }] ],
+  D41:[ ['00:00', { act:'home', outfit:'home' }], ['09:00', { act:'home', outfit:'casual' }], ['15:00', { act:'event', ev:'D49X', role:'a', at:'H19_STEP' }], ['15:40', { act:'home', outfit:'casual' }],
+        ['17:40', { act:'event', ev:'D41W', role:'p', at:'H19_C' }], ['18:30', { act:'home', outfit:'home' }] ],
+  D43:[ ['00:00', { act:'home', outfit:'home' }], ['09:00', { act:'home', outfit:'casual' }], ['12:30', { act:'event', ev:'D43P', role:'p', at:'ARC_PILLARS' }], ['14:30', { act:'home', outfit:'home' }] ],
+  D44:[ ['00:00', { act:'home', outfit:'home' }], ['09:00', { act:'home', outfit:'casual' }], ['18:50', { act:'event', ev:'D44B', role:'b', at:'RES_NW2' }], ['21:00', { act:'home', outfit:'home' }] ],
+  D45:[ ['00:00', { act:'home', outfit:'home' }], ['10:20', { act:'event', ev:'D45B', role:'p', at:'GREENS_C', outfit:'casual' }], ['12:30', { act:'home', outfit:'home' }] ],
+  D47:[ ['00:00', { act:'home', outfit:'home' }], ['08:00', { act:'home', outfit:'casual' }], ['10:00', { act:'event', ev:'D47U', role:'p', at:'RES_S' }], ['11:00', { act:'home', outfit:'home' }] ],
+  D48:[ ['00:00', { act:'home', outfit:'home' }], ['08:00', { act:'home', outfit:'casual' }], ['10:30', { act:'event', ev:'D48F', role:'p', at:'WHARF_LOOK' }], ['13:30', { act:'home', outfit:'home' }] ],
+  D49:[ ['00:00', { act:'home', outfit:'home' }], ['08:00', { act:'home', outfit:'casual' }], ['15:00', { act:'event', ev:'D49X', role:'b', at:'H19_C' }], ['15:50', { act:'home', outfit:'home' }] ],
+  D50:[ ['00:00', { act:'home', outfit:'home' }], ['08:00', { act:'home', outfit:'casual' }], ['14:30', { act:'event', ev:'D50C', role:'a', at:'PARK_SEAT_A' }], ['16:30', { act:'home', outfit:'home' }] ],
+  D51:[ ['00:00', { act:'home', outfit:'home' }], ['08:00', { act:'home', outfit:'casual' }], ['14:38', { act:'event', ev:'D50C', role:'b', at:'PARK_SEAT_B' }], ['16:30', { act:'home', outfit:'home' }] ],
+  D52:[ ['00:00', { act:'home', outfit:'home' }], ['08:00', { act:'home', outfit:'casual' }], ['09:40', { act:'event', ev:'D52W', role:'p', at:'NORTH_CURB' }], ['10:40', { act:'home', outfit:'home' }] ],
+  D53:[ ['00:00', { act:'home', outfit:'home' }], ['08:00', { act:'home', outfit:'casual' }], ['17:00', { act:'event', ev:'D53S', role:'carer', at:'H21_SEAT_A' }], ['18:20', { act:'home', outfit:'home' }] ],
+  D54:[ ['00:00', { act:'home', outfit:'home' }], ['08:00', { act:'home', outfit:'casual' }], ['17:00', { act:'event', ev:'D53S', role:'sunny', at:'H21_SEAT_B' }], ['18:20', { act:'home', outfit:'home' }] ],
+  D55:[ ['00:00', { act:'home', outfit:'home' }], ['08:00', { act:'home', outfit:'casual' }], ['17:40', { act:'event', ev:'D55P', role:'p', at:'H03_C' }], ['18:20', { act:'home', outfit:'home' }] ],
+  // batch 11 days
+  D58:[ ['00:00', { act:'work', at:'STATION_DESK', anim:'look', outfit:'work' }], ['00:30', { act:'shell', at:'APT_S', outfit:'home' }], ['14:00', { act:'event', ev:'D58S', role:'p', at:'STATION_CLOCK', outfit:'work' }],
+        ['14:40', { act:'work', at:'STATION_DESK', anim:'look' }] ],
+  D59:[ ['00:00', { act:'shell', at:'APT_N', outfit:'home' }], ['06:20', { act:'work', at:'FERRY_BOOTH', anim:'look', outfit:'work' }], ['14:00', { act:'event', ev:'D59R', role:'a', at:'FERRY_BOOTH' }],
+        ['14:20', { act:'stand', at:'WHARF_LOOK', anim:'idle' }], ['15:00', { act:'work', at:'FERRY_BOOTH', anim:'look' }], ['17:00', { act:'shell', at:'APT_N', outfit:'home' }] ],
+  D60:[ ['00:00', { act:'wander', loop:'nightSchool', laps:4, outfit:'work' }], ['05:40', { act:'home', outfit:'home' }], ['21:30', { act:'wander', loop:'nightSchool', laps:1, outfit:'work' }],
+        ['22:30', { act:'event', ev:'D60N', role:'p', at:'SCHOOL_STEPS' }], ['23:00', { act:'wander', loop:'nightSchool', laps:3 }] ],
+  D61:[ ['00:00', { act:'shell', at:'APT_S', outfit:'home' }], ['17:40', { act:'work', at:'PLAZA_NE', anim:'look', outfit:'work' }], ['18:30', { act:'event', ev:'D61L', role:'p', at:'PLAZA_NE' }],
+        ['19:00', { act:'wander', loop:'lamps', laps:2 }], ['22:40', { act:'shell', at:'APT_S', outfit:'home' }] ],
+  D62:[ ['00:00', { act:'wander', loop:'harbourNight', laps:6, outfit:'work' }], ['06:00', { act:'shell', at:'APT_N', outfit:'home' }], ['14:00', { act:'event', ev:'D59R', role:'b', at:'FERRY_BOOTH2', outfit:'work' }],
+        ['14:20', { act:'work', at:'FERRY_BOOTH2', anim:'look' }], ['15:10', { act:'shell', at:'APT_N', outfit:'home' }], ['21:00', { act:'wander', loop:'harbourNight', laps:6, outfit:'work' }] ],
+  D63:[ ['00:00', { act:'shell', at:'APT_S', outfit:'home' }], ['17:30', { act:'event', ev:'D63D', role:'taker', at:'DELI_C', outfit:'work' }], ['19:30', { act:'event', ev:'D63G', role:'p', at:'APT_N_DOOR' }], ['22:30', { act:'shell', at:'APT_S', outfit:'home' }] ],
+  D64:[ ['00:00', { act:'shell', at:'APT_S', outfit:'home' }], ['05:00', { act:'wander', loop:'parkCheck', laps:1, outfit:'work' }], ['07:30', { act:'event', ev:'D64K', role:'p', at:'SCHOOL_PAVE' }],
+        ['08:30', { act:'wander', loop:'parkCheck', laps:1 }], ['11:00', { act:'shell', at:'APT_S', outfit:'home' }] ],
+  D65:[ ['00:00', { act:'shell', at:'APT_S', outfit:'home' }], ['07:00', { act:'event', ev:'D65A', role:'p', at:'APT_N_DOOR', outfit:'work' }], ['09:00', { act:'event', ev:'D65B', role:'p', at:'APT_S_DOOR' }], ['12:00', { act:'shell', at:'APT_S', outfit:'home' }] ],
+  D66:[ ['00:00', { act:'home', outfit:'home' }], ['09:00', { act:'work', at:'TOWER_BASE', anim:'arrange', outfit:'work' }], ['10:30', { act:'event', ev:'D66U', role:'p', at:'TOWER_DOOR' }],
+        ['11:00', { act:'work', at:'TOWER_BASE', anim:'arrange' }], ['17:00', { act:'home', outfit:'home' }] ],
   R22:[ ['00:00', { act:'shell', at:'APT_N', outfit:'casual' }], ['06:00', { act:'drive', car:'R22', to:'HARBOUR_PARK', outfit:'work' }], ['06:10', { act:'work', at:'HARBOUR_CRATES', anim:'carry' }],
         ['10:00', { act:'drive', car:'R22', to:'CARPARK' }], ['12:30', { act:'shell', at:'APT_N', outfit:'casual' }] ],
 }; }
@@ -543,6 +722,18 @@ makeItem('biscuits', 'notebook', { x:0, y:-50, z:0, hidden:true, name:"grandma's
 makeItem('mitten_red', 'glove', { x:-21.6, y:G + 3.25, z:-4.7, name:'café eave' }); ITEMS.mitten_red.m.traverse(o=>{ if (o.isMesh && o.visible) o.material = matOf('#d83a4a'); });
 makeItem('paper_sheet', 'paper', { x:-31, y:G + 0.02, z:-0.8, name:'arcade (blown in)' });
 makeItem('photo_k03', 'paper', { x:0, y:-50, z:0, hidden:true, name:"the father's pocket" }); ITEMS.photo_k03.m.scale.setScalar(0.55);
+makeItem('file_d01', 'folder', { x:0, y:-50, z:0, hidden:true, name:"D01's arm" }); ITEMS.file_d01.m.traverse(o=>{ if (o.isMesh) o.material = matOf('#8a5a3a'); });
+makeItem('map_d04', 'paper', { x:0, y:-50, z:0, hidden:true, name:"D04's bag" });
+// batch 9 things (one of each; a new one each day, like the other small things)
+[['noodles_d05', 'foodbag', '#f4e0a0'], ['lunch_d40', 'foodbag', '#c8e0a8'], ['lunchbox_d31', 'notebook', '#e88a5a'], ['sweets_d25', 'foodbag', '#f4c8d8'], ['books_w', 'notebook', '#7a4a8a'], ['books_s', 'notebook', '#2a5a8a'],
+ ['book_d35', 'notebook', '#3a6ad0'], ['screws_d42', 'water', '#8a8a9a'], ['chalk_d07', 'foodbag', '#f4f4f4'], ['flowerbox', 'crate', '#7a9a6a']].forEach(([id, kind, c])=>{ makeItem(id, kind, { x:0, y:-50, z:0, hidden:true, name:'not yet out' }); if (c) ITEMS[id].m.traverse(o=>{ if (o.isMesh) o.material = matOf(c); }); });
+ITEMS.flowerbox.m.scale.setScalar(0.8); ITEMS.screws_d42.m.scale.set(1.4, 0.6, 1.4); ITEMS.chalk_d07.m.scale.setScalar(0.7);
+[['supper_d63', 'foodbag', '#f49a3a'], ['leaf_d24', 'paper', '#d8a040'], ['book_d33', 'notebook', '#e8dcc8'], ['clothes_k08', 'blanket', '#c8a8d8'], ['cup_d38', 'cup', '#f4eef4'], ['pot_d41', 'bowl', '#c87a5a'], ['pot_d49', 'bowl', '#7aa0c8'],
+ ['oldbook_k07', 'notebook', '#9a7a5a'], ['oldbook_d44', 'notebook', '#5a7a9a'], ['veg_d45', 'foodbag', '#7ab85a'], ['plate_r19', 'bowl', '#f4eee0']].forEach(([id, kind, c])=>{ makeItem(id, kind, { x:0, y:-50, z:0, hidden:true, name:'not yet out' }); ITEMS[id].m.traverse(o=>{ if (o.isMesh) o.material = matOf(c); }); });
+ITEMS.leaf_d24.m.scale.setScalar(0.5); ITEMS.clothes_k08.m.add(new THREE.Mesh(rbox(0.4, 0.1, 0.3, 0.03), matOf('#c8a8d8')));
+{ const g = new THREE.Group(); const base = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.006, 1.1), matOf('#e8e4ec')); base.position.y = 0.003; g.add(base);   // the chalk drawing: squares in five colours
+  ['#f48ab0', '#7ab8f4', '#f4d24a', '#8ad8a8', '#c8a8f2'].forEach((cc, i)=>{ const q = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.008, 0.28), matOf(cc)); q.position.set(-0.32 + (i % 3)*0.32, 0.007, -0.18 + Math.floor(i/3)*0.36); g.add(q); });
+  g.userData.dyn = true; g.visible = false; scene.add(g); const it = { id:'chalk_d28', kind:'chalkdraw', m:g, state:'atPlace', place:{ name:'not drawn' }, holder:null, log:[] }; ITEMS.chalk_d28 = it; }
 makeItem('hat_r08', 'bowl', { x:0, y:-50, z:0, hidden:true, name:"on R08's head" }); ITEMS.hat_r08.m.traverse(o=>{ if (o.isMesh) o.material = matOf('#4a6a4a'); });
 makeItem('fish', 'phone', { x:0, y:-50, z:0, hidden:true, name:"R08's bucket" }); ITEMS.fish.m.traverse(o=>{ if (o.isMesh) o.material = matOf('#c8d8e0'); }); ITEMS.fish.m.scale.set(2.2, 0.6, 2.4);
 makeItem('rod_r08', 'briefcase', { x:0, y:-50, z:0, hidden:true, name:"R08's rod" }); ITEMS.rod_r08.m.traverse(o=>{ if (o.isMesh) o.material = matOf('#5a4a3a'); }); ITEMS.rod_r08.m.scale.set(0.12, 5.0, 0.4);
@@ -587,7 +778,14 @@ function activeIndex(P, m){ const d = mod1440(m), plan = P.plan; let best = -1, 
 
 /* ---------- moving: paths, doors, rooms ---------- */
 function planTo(P, x, z){ const w = P.w; if ((P.noPathT || 0) > simT){ w.path = [{ x:w.x, z:w.z }, { x, z }]; w.pj = 1; return false; }
-  const p = WORLD.path(w.x, w.z, x, z); w.path = p; w.pj = 1; w.stats.replans++; if (!p){ log(P.id, 'no path to', x.toFixed(1), z.toFixed(1)); P.noPathT = simT + 1.5; w.path = [{ x:w.x, z:w.z }, { x, z }]; } return !!p; }
+  let p = WORLD.path(w.x, w.z, x, z);
+  // standing on a cell the grid will not start from (pushed into a corner by others): start from free ground close by
+  // … and the grid may start us from a cell on the far side of a thin wall: the first leg must really be walkable
+  const segClear = (ax, az, bx, bz) => { const L = Math.hypot(bx - ax, bz - az); for (let t = 0.15; t < L; t += 0.15){ const qx = ax + (bx - ax)*t/L, qz = az + (bz - az)*t/L; if (!WORLD.freeAt(qx, qz, 0.2, WORLD.floorAt(qx, qz))) return false; } return true; };
+  if (p && p.length > 1 && !segClear(w.x, w.z, p[1].x, p[1].z)) p = null;
+  if (!p){ outer: for (const r of [0.35, 0.7, 1.1, 1.6]) for (let a = 0; a < 8; a++){ const sx = w.x + Math.cos(a*Math.PI/4)*r, sz = w.z + Math.sin(a*Math.PI/4)*r;
+      if (!WORLD.freeAt(sx, sz, 0.25, WORLD.floorAt(sx, sz)) || !segClear(w.x, w.z, sx, sz)) continue; const q = WORLD.path(sx, sz, x, z); if (q && (q.length < 2 || segClear(sx, sz, q[1].x, q[1].z))){ p = [{ x:w.x, z:w.z }, { x:sx, z:sz }, ...q.slice(1)]; break outer; } } }
+  w.path = p; w.pj = 1; w.stats.replans++; if (!p){ log(P.id, 'no path to', x.toFixed(1), z.toFixed(1)); P.noPathT = simT + 1.5; w.path = [{ x:w.x, z:w.z }, { x, z }]; } return !!p; }
 function follow(P, dt, sp){ const w = P.w, Pth = w.path; if (!Pth || w.pj >= Pth.length) return true;
   const q = Pth[w.pj], dx = q.x - w.x, dz = q.z - w.z, d = Math.hypot(dx, dz);
   const dr = q.door || WORLD.doorOnLine(w.x, w.z, q.x, q.z);
@@ -604,6 +802,10 @@ function follow(P, dt, sp){ const w = P.w, Pth = w.path; if (!Pth || w.pj >= Pth
   // no progress towards the next point for 3 s although the feet move (pushed back and forth by someone in the way): step aside
   if (!w.prog || w.prog.pj !== w.pj){ w.prog = { pj:w.pj, d, t:0 }; } else { w.prog.t += dt; if (d < w.prog.d - 0.3){ w.prog.d = d; w.prog.t = 0; }
     else if (w.prog.t > 3){ w.prog.t = 0; const ux = -dz/d, uz = dx/d; let done = false;
+      // the same spot again and again: a step aside does not get round it — plan afresh from here (the first leg checked)
+      if (d < 0.7 && w.pj < Pth.length - 1){ w.pj++; return false; }                 // a point that cannot quite be reached (a post, a kerb edge): on to the next one
+      if (w.ssAt && Math.hypot(w.ssAt[0] - w.x, w.ssAt[1] - w.z) < 1.2) w.ssN = (w.ssN || 0) + 1; else w.ssN = 1; w.ssAt = [w.x, w.z];
+      if (w.ssN >= 3){ w.ssN = 0; P.noPathT = 0; const last = Pth[Pth.length - 1]; planTo(P, last.x, last.z); log(P.id, 'replanned (stuck) at', w.x.toFixed(1), w.z.toFixed(1)); return false; }
       for (const sgn of [1, -1]) for (const r of [0.9, 1.5]){ if (done) break; const sx = w.x + ux*r*sgn, sz = w.z + uz*r*sgn;
         if (WORLD.freeAt(sx, sz, 0.3, WORLD.floorAt(sx, sz))){ w.path.splice(w.pj, 0, { x:sx, z:sz }); done = true; log(P.id, 'side-step (no progress) at', w.x.toFixed(1), w.z.toFixed(1)); } } } }
   return false; }
@@ -735,7 +937,7 @@ function followTick(P, lead, dt){ const w = P.w, lw = lead.w;
   if (lead.hidden){ if (!P.hidden){ if (Math.hypot(w.x - lw.x, w.z - lw.z) < 1.4) hide(P, 'with ' + lead.id); else goTo(P, lw.x, lw.z, dt); } return; }
   if (P.hidden){ unhide(P, lw.x + 0.6, lw.z + 0.4, lw.yaw); return; }
   const c = Math.cos(lw.yaw), s = Math.sin(lw.yaw), fx = c, fz = -s, tx = lw.x - fx*1.0 + fz*0.75, tz = lw.z - fz*1.0 - fx*0.75, d = Math.hypot(tx - w.x, tz - w.z);
-  if (d > 4){ goTo(P, tx, tz, dt); return; }
+  if (d > 4){ if (!P.fgoal || Math.hypot(P.fgoal[0] - tx, P.fgoal[1] - tz) > 2) P.fgoal = [tx, tz]; goTo(P, P.fgoal[0], P.fgoal[1], dt); return; }   // (not a new route every time the lead takes a step)
   if (d > 0.35){ const sp = Math.min(d, (lw.moving ? Math.max(w.speed, 1.35) : 0.9)*dt); w.yaw = Math.atan2(-(tz - w.z), tx - w.x); C.stepWalker(w, (tx - w.x)/d*sp, (tz - w.z)/d*sp, dt); w.moving = true; P.goal = null; }
   else { w.yaw += wrapA(lw.yaw - w.yaw)*Math.min(1, dt*3); setAct(P, 'look'); }
 }
@@ -866,7 +1068,7 @@ EV('E01', { win:['09:15', '09:50'], roles:['feeder'],
     return t > 10; },
   after(){ /* the crumbs are eaten by the pigeons (they go one by one) */ } });
 // E05 (15:20–15:55): the father lifts his hand to the boarded door and lets it fall, twice; the girl puts her drawing in the slot
-EV('E05', { win:['15:20', '15:58'], roles:['father', 'daughter'], setup(){ holdItem(ITEMS.drawing, BYID.K04, 1); },
+EV('E05', { win:['15:20', '16:10'], roles:['father', 'daughter'], setup(){ holdItem(ITEMS.drawing, BYID.K04, 1); },
   run(ev){ const F = BYID.K03, K = BYID.K04, t = ev.t; F.w.yaw = yawTo(0, 1); K.w.yaw = yawTo(0, 1);   // (turned to each other below for the offer)
     // the old photo out of his pocket, held up against the door, put back
     if (t < 0.15 && ITEMS.photo_k03.holder !== 'K03'){ holdItem(ITEMS.photo_k03, F, 1, { rx:Math.PI/2 }); } if (t < 1.4) setAct(F, 'read', 0.4); else if (t < 1.6 && ITEMS.photo_k03.holder === 'K03') placeItem(ITEMS.photo_k03, { x:0, y:-50, z:0, hidden:true, name:"the father's pocket" });
@@ -1046,6 +1248,89 @@ EV('E16', { win:['00:30', '01:10'], roles:['barkeep', 'cook'], setup(){ holdItem
 EV('R18GATE', { win:['15:00', '15:50'], roles:['teacher'], run(ev){ const P = BYID.R18; setAct(P, ev.t < 4 ? 'wave' : 'look', 0.4); return ev.t > 4 && (EVENTS.D46P.state === 'done' || ev.t > 26); } });
 EV('D46P', { win:['15:05', '16:00'], roles:['carer', 'child'], run(ev){ const A = BYID.D46, B = BYID.D27; B.w.yaw = yawTo(A.w.x - B.w.x, A.w.z - B.w.z); A.w.yaw = yawTo(B.w.x - A.w.x, B.w.z - A.w.z);
     setAct(B, ev.t < 2 ? 'wave' : 'look', 0.4); setAct(A, ev.t < 2 ? 'look' : 'nod', 0.4); return ev.t > 3.4; } });
+// batch 8 — the residents' one thing each (a single person; done when the action has been played through)
+const SOLO = (id, win, who, run, setup) => EV(id, { win, roles:['p'], setup, run(ev){ return run(ev, BYID[who], ev.t); } });
+SOLO('D01P', ['12:20', '13:10'], 'D01', (ev, P, t)=>{ setAct(P, t < 5 ? 'read' : 'hold', 0.4); return t > 6; }, ()=>holdItem(ITEMS.file_d01, BYID.D01, 1, { rx:Math.PI/2 }));
+SOLO('D02S', ['12:25', '13:10'], 'D02', (ev, P, t)=>{ setAct(P, 'idle', 0.4); return t > 6; });
+SOLO('D03C', ['17:50', '18:40'], 'D03', (ev, P, t)=>{ setAct(P, t > 0.6 && t < 4.6 ? 'crouch' : 'look', 0.4); return t > 5.6; });
+SOLO('D04M', ['12:30', '13:20'], 'D04', (ev, P, t)=>{ setAct(P, t < 5 ? 'draw' : 'hold', 0.4); if (t > 5.5 && ITEMS.map_d04.holder === 'D04') placeItem(ITEMS.map_d04, { x:0, y:-50, z:0, hidden:true, name:"D04's bag (folded)" }); return t > 6.4; },
+  ()=>holdItem(ITEMS.map_d04, BYID.D04, 1, { rx:Math.PI/2 }));
+// D06: whoever comes along the arcade, she steps aside for (one clear step), and they pass
+SOLO('D06R', ['12:20', '13:00'], 'D06', (ev, P, t)=>{ if (!ev.other){ const o = PEOPLE.find(Q=>Q !== P && !Q.hidden && Q.w.moving && Math.hypot(Q.w.x - P.w.x, Q.w.z - P.w.z) < 4); if (o){ ev.other = o.id; ev.t0 = t; ev.from = [P.w.x, P.w.z]; } setAct(P, 'look', 0.4); return t > 30; }
+  const u = Math.min(1, (t - ev.t0)/0.8); P.w.x = ev.from[0]; P.w.z = ev.from[1] - 0.8*u; setAct(P, 'look', 0.4); if (t - ev.t0 > 4){ ev.done6 = true; return true; } return false; });
+// D08: along the school's side, three windows, a reach up at each (the lights out)
+SOLO('D08L', ['17:30', '18:20'], 'D08', (ev, P, t)=>{ const k = Math.floor(t/2.4), u = (t % 2.4)/2.4; if (k > 2) return t > 7.6; if (!ev.x0) ev.x0 = P.w.x; if (u < 0.55) setAct(P, 'reach', 0.3); else { setAct(P, 'idle', 0.3); P.w.x = ev.x0 - (k + (u - 0.55)/0.45)*1.6; P.w.yaw = yawTo(-1, 0); } return false; });
+SOLO('D09E', ['12:10', '13:00'], 'D09', (ev, P, t)=>{ setAct(P, 'hold', 0.4); return t > 6; });
+SOLO('D10C', ['08:30', '09:20'], 'D10', (ev, P, t)=>{ setAct(P, t < 4 ? 'look' : 'nod', 0.3); P.w.yaw = yawTo(-1, 0); return t > 6; });
+// D11: once round the cherry tree in front of the station, then back
+SOLO('D11T', ['14:30', '15:10'], 'D11', (ev, P, t)=>{ const c = { x:-48.24, z:0 }; if (!ev.a0) ev.a0 = Math.atan2(P.w.z - c.z, P.w.x - c.x); const a = ev.a0 + Math.min(1, t/7)*Math.PI*2, r = 2.1;
+  const nx = c.x + Math.cos(a)*r, nz = c.z + Math.sin(a)*r; P.w.yaw = yawTo(nx - P.w.x, nz - P.w.z); P.w.x = nx; P.w.z = nz; P.w.moving = t < 7; setAct(P, 'look', 0.3); return t > 7.4; });
+SOLO('D56O', ['06:30', '07:20'], 'D56', (ev, P, t)=>{ setAct(P, t < 5 ? 'carryBox' : 'nod', 0.3); return t > 6.4; });
+SOLO('D57M', ['11:00', '11:50'], 'D57', (ev, P, t)=>{ setAct(P, 'wipe', 0.3); return t > 5.6; });
+// batch 9 — templates: a hand-over (a gives b one thing), an exchange (each gives the other one), a thing set down somewhere
+const GIVE = (id, win, a, b, item, ra = 'giver', rb = 'taker', o = {}) => EV(id, { win, roles:[ra, rb], setup(){ holdItem(ITEMS[item], BYID[a], 1, o.hold || {}); }, run(ev){ return handOver(ev, a, b, item, 0.4, { after:'hold' }) && ev.t > 3.4; } });
+const SWAP = (id, win, a, b, ia, ib, ra = 'a', rb = 'b') => EV(id, { win, roles:[ra, rb], setup(){ holdItem(ITEMS[ia], BYID[a], 1); holdItem(ITEMS[ib], BYID[b], 1); },
+  run(ev){ if (!ev.sub){ if (handOver(ev, a, b, ia, 0.4, { after:'hold' })){ ev.sub = 1; ev.t0 = ev.t; } return false; } if (ev.sub === 1){ if (handOver(ev, b, a, ib, ev.t0 + 0.5, { after:'hold' })){ ev.sub = 2; ev.t0 = ev.t; } return false; } return ev.t - ev.t0 > 1.4; } });
+const PUT = (id, win, who, item, at, pre = 0.6) => EV(id, { win, roles:['p'], setup(){ holdItem(ITEMS[item], BYID[who], 1); }, run(ev){ return putDown(ev, who, item, at, pre) && ev.t > pre + 2; } });
+PUT('D12F', ['07:40', '08:30'], 'D12', 'flowerbox', { x:-27.8, y:G + 0.8, z:-2.95, name:'on the flower rack' });
+GIVE('D13N', ['18:00', '19:10'], 'D13', 'D05', 'noodles_d05');
+GIVE('D14L', ['12:20', '13:20'], 'D14', 'D40', 'lunch_d40');
+GIVE('D31B', ['16:10', '17:20'], 'D31', 'D14', 'lunchbox_d31');
+GIVE('D15S', ['15:30', '16:50'], 'D15', 'D25', 'sweets_d25', 'p', 'child', { hold:{ y:-0.25 } });      // the little bag held low, at her height
+SWAP('D16X', ['14:30', '15:10'], 'D16', 'D17', 'books_w', 'books_s');
+GIVE('D35R', ['12:10', '13:10'], 'D35', 'D16', 'book_d35');
+GIVE('D18S', ['18:30', '19:40'], 'D18', 'D42', 'screws_d42');
+GIVE('D20K', ['13:50', '14:50'], 'D20', 'D07', 'chalk_d07');
+SOLO('D19W', ['17:30', '18:10'], 'D19', (ev, P, t)=>{ P.w.yaw = yawTo(1, 0); setAct(P, t < 5 ? 'wipe' : 'look', 0.3); return t > 6; });
+SOLO('D07B', ['15:00', '15:50'], 'D07', (ev, P, t)=>{ setAct(P, t < 5 ? 'wave' : 'look', 0.3); return t > 6.4; });
+SOLO('D21C', ['17:40', '18:20'], 'D21', (ev, P, t)=>{ setAct(P, 'align', 0.3); return t > 5.6; });
+SOLO('D21W', ['18:20', '18:50'], 'D21', (ev, P, t)=>{ setAct(P, t < 4 ? 'wave' : 'look', 0.3); return t > 5; });
+// batch 10 — the students' ways home, the people at home, the retired
+SOLO('D23H', ['15:20', '16:10'], 'D23', (ev, P, t)=>{ const k = Math.min(5, Math.floor(t/1.1)); if (!ev.x0) ev.x0 = [P.w.x, P.w.z]; P.w.x = ev.x0[0] - k*0.45 - (t % 1.1 < 0.5 && k < 5 ? (t % 1.1)*0.9 : 0); P.w.yaw = yawTo(-1, 0);
+  setAct(P, k < 5 ? (t % 1.1 < 0.5 ? 'wave' : 'idle') : 'look', 0.2); ev.hops = k; return t > 6.6; });
+EV('D24L', { win:['15:50', '16:40'], roles:['p'], setup(){ const P = BYID.D24; placeItem(ITEMS.leaf_d24, { x:P.w.x - 0.6, y:G + 0.01, z:P.w.z - 0.2, name:'on the kerb' }); }, run(ev){ setAct(BYID.D24, ev.t < 1 ? 'look' : 'crouch', 0.3); return pickUp(ev, 'D24', 'leaf_d24', 1.2, { after:'hold' }) && ev.t > 3.4; } });
+SOLO('D26W', ['16:50', '17:40'], 'D26', (ev, P, t)=>{ P.w.yaw = yawTo(1, 0); setAct(P, 'look', 0.3); return t > 6; });
+EV('D28D', { win:['15:30', '16:20'], roles:['p'], run(ev){ const P = BYID.D28, it = ITEMS.chalk_d28; setAct(P, ev.t < 6 ? 'crouch' : 'look', 0.3);
+    if (ev.t > 2 && !it.m.visible){ it.m.position.set(P.w.x - 0.9, WORLD.floorAt(P.w.x - 0.9, P.w.z) + 0.005, P.w.z); it.m.visible = true; it.m.scale.setScalar(0.2); it.place = { name:'chalk drawing on the paving' }; it.day = Math.floor(NOW/1440); }
+    if (it.m.visible) it.m.scale.setScalar(Math.min(1, 0.2 + (ev.t - 2)/4)); return ev.t > 7; } });
+SOLO('D29P', ['16:20', '17:10'], 'D29', (ev, P, t)=>{ if (!RAIN.on && WX.W.wet < 0.3){ ev.dry = true; return true; } if (!ev.x0) ev.x0 = [P.w.x, P.w.z]; setAct(P, t < 1.5 ? 'look' : t < 2.4 ? 'wave' : 'idle', 0.2);
+  if (t > 1.6 && t < 2.4) P.w.x = ev.x0[0] + (t - 1.6)*1.4; return t > 4; });
+SOLO('D30C', ['16:30', '17:10'], 'D30', (ev, P, t)=>{ P.w.yaw = yawTo(0, -1); setAct(P, t > 0.8 && t < 4.2 ? 'phoneDown' : 'look', 0.3); P.pp.head.rotation.z = t > 0.8 && t < 4.2 ? 0.5 : 0; return t > 5; });
+SOLO('D32S', ['15:10', '15:50'], 'D32', (ev, P, t)=>{ if (!ev.z0) ev.z0 = P.w.z; P.w.z = ev.z0 + Math.min(6, Math.floor(t/0.8))*0.32; P.w.yaw = yawTo(0, 1); setAct(P, 'nod', 0.2); return t > 5.4; });
+GIVE('D33R', ['16:40', '17:30'], 'D33', 'D17', 'book_d33');
+SOLO('D34L', ['12:40', '13:30'], 'D34', (ev, P, t)=>{ P.w.yaw = yawTo(0, 1); setAct(P, 'look', 0.3); return t > 7; });
+SOLO('D36S', ['17:40', '18:20'], 'D36', (ev, P, t)=>{ setAct(P, t > 0.5 && t < 3 ? 'wave' : 'look', 0.3); return t > 4; });
+GIVE('D37C', ['15:40', '16:30'], 'D37', 'K08', 'clothes_k08');
+GIVE('D38C', ['17:30', '18:20'], 'D38', 'K06', 'cup_d38');
+SOLO('D39M', ['18:00', '18:40'], 'D39', (ev, P, t)=>{ setAct(P, t < 5.5 ? 'hesitate' : 'idle', 0.3); P.pp.g.position.y += 0; return t > 6.4; });
+// D41 at her three pots: a reach at each, the soil goes dark (watered)
+SOLO('D41W', ['17:40', '18:30'], 'D41', (ev, P, t)=>{ const k = Math.min(2, Math.floor(t/2)); if (!ev.x0) ev.x0 = P.w.x; P.w.x = ev.x0 - 0.6 + k*0.6; P.w.yaw = yawTo(0, -1); setAct(P, 'reach', 0.3);
+  for (let j = 0; j <= k; j++) if (t > j*2 + 1.2) POTS[j].material = matOf('#8a4a3a'); ev.wet = Math.min(3, Math.floor((t - 1.2)/2) + 1); return t > 6.4; });
+SWAP('D49X', ['15:00', '15:50'], 'D41', 'D49', 'pot_d41', 'pot_d49');
+SOLO('D43P', ['12:30', '13:20'], 'D43', (ev, P, t)=>{ if (!ev.z0) ev.z0 = P.w.z; if (t < 0.8) P.w.z = ev.z0 + t*0.5; setAct(P, t > 1 && t < 4 ? 'phone' : 'look', 0.3); ev.shot = t > 2.6; return t > 5; });
+SWAP('D44B', ['18:40', '19:40'], 'K07', 'D44', 'oldbook_k07', 'oldbook_d44');
+EV('D45B', { win:['10:20', '11:50'], roles:['p'], setup(){ placeItem(ITEMS.veg_d45, { x:53.6, y:G + 1.0, z:-2.4, name:'the greengrocer' }); }, run(ev){ return pickUp(ev, 'D45', 'veg_d45', 1, { after:'carry' }) && ev.t > 3.2; } });
+SOLO('D47U', ['10:00', '10:50'], 'D47', (ev, P, t)=>{ P.umbK = t > 0.6 && t < 4.6 ? Math.min(1, (t - 0.6)*1.5) : Math.max(0, P.umbK - 0.05); setAct(P, t > 0.6 && t < 4.6 ? 'umb' : 'look', 0.3); return t > 5.4; });
+SOLO('D48F', ['10:30', '12:30'], 'D48', (ev, P, t)=>{ const F = C.FERRY.position, d = Math.hypot(F.x - P.w.x, F.z - P.w.z); P.w.yaw = yawTo(F.x - P.w.x, F.z - P.w.z);
+  if (!ev.seen && d < 40) { ev.seen = true; ev.t0 = t; } setAct(P, ev.seen && t - ev.t0 < 2.4 ? 'wave' : 'look', 0.3); ev.near = d < 40; return ev.seen && t - ev.t0 > 5; });
+const MEET = (id, win, a, b, ra, rb, secs, x = {}) => EV(id, { win, roles:[ra, rb], run(ev){ const A = BYID[a], B = BYID[b]; if (x.blanket) showComp(BYID[x.blanket].pp, 'blanket', true);
+    setAct(A, ev.t < 1.5 ? 'nod' : 'idle', 0.4); setAct(B, ev.t < 1.5 ? 'nod' : 'idle', 0.4); return ev.t > secs; }, end(){ if (x.blanket) showComp(BYID[x.blanket].pp, 'blanket', false); } });
+MEET('D50C', ['14:30', '15:40'], 'D50', 'D51', 'a', 'b', 8);
+MEET('D53S', ['17:00', '18:00'], 'D53', 'D54', 'carer', 'sunny', 8, { blanket:'D54' });
+SOLO('D52W', ['09:40', '10:30'], 'D52', (ev, P, t)=>{ setAct(P, 'idle', 0.4); return t > 5; });
+PUT('D55P', ['17:40', '18:30'], 'D55', 'plate_r19', { x:-29.4, y:G + 0.01, z:-28.6, name:"at R19's door" });
+// batch 11 — the shifts
+SOLO('D58S', ['14:00', '14:40'], 'D58', (ev, P, t)=>{ const R = BYID.R21; P.w.yaw = yawTo(R.w.x - P.w.x, R.w.z - P.w.z); setAct(P, t < 2 ? 'nod' : 'look', 0.3); if (t < 2.4 && !R.hidden) setAct(R, 'nod', 0.3); return t > 4; });
+MEET('D59R', ['14:00', '14:40'], 'D59', 'D62', 'a', 'b', 4);
+SOLO('D60N', ['22:30', '23:40'], 'D60', (ev, P, t)=>{ P.w.yaw = yawTo(0, 1); setAct(P, 'look', 0.3); P.pp.head.rotation.y = Math.sin(t*1.3)*0.5; return t > 6; });
+SOLO('D61L', ['18:30', '19:00'], 'D61', (ev, P, t)=>{ setAct(P, t > 0.6 && t < 4 ? 'reach' : 'look', 0.3); return t > 5; });
+GIVE('D63D', ['17:30', '18:20'], 'D14', 'D63', 'supper_d63', 'giver', 'taker');
+EV('D63G', { win:['19:30', '20:20'], roles:['p'], run(ev){ const P = BYID.D63, it = ITEMS.supper_d63; setAct(P, ev.t < 2.4 ? 'give' : 'nod', 0.3); if (ev.t > 2 && it.holder === 'D63') placeItem(it, { x:0, y:-50, z:0, hidden:true, name:'delivered' }); return ev.t > 3.6; } });
+// D64: on the morning round, the chalk drawing (if it is still there): he stops, moves his rake round it, goes on
+SOLO('D64K', ['07:30', '08:20'], 'D64', (ev, P, t)=>{ const dr = ITEMS.chalk_d28.m.visible; ev.drawing = dr; if (dr){ P.w.yaw = yawTo(-1, 0); setAct(P, t < 3 ? 'look' : 'reach', 0.3); } else setAct(P, 'look', 0.3); return t > (dr ? 6 : 2); });
+SOLO('D65A', ['07:00', '07:50'], 'D65', (ev, P, t)=>{ setAct(P, 'wipe', 0.3); return t > 6; });
+SOLO('D65B', ['09:00', '09:50'], 'D65', (ev, P, t)=>{ setAct(P, 'wipe', 0.3); return t > 6; });
+SOLO('D66U', ['10:30', '11:10'], 'D66', (ev, P, t)=>{ P.w.yaw = yawTo(-1, 0); setAct(P, t < 5 ? 'arrange' : 'nod', 0.3); return t > 6.4; });
 // E10 (02:15–02:45): the nurse at her own door at night, her own blanket on, an unopened bottle of water by her knee
 EV('E10', { win:['02:15', '02:50'], roles:['nurse'], run(ev){ const P = BYID.K05; showComp(P.pp, 'blanket', true); P.seated = PL.H06_CHAIR; setAct(P, 'idle'); return ev.t > 6; },
   end(){ showComp(BYID.K05.pp, 'blanket', false); } });
@@ -1275,7 +1560,8 @@ function tick(dt){ NOW = C.worldMin(); simT += dt;
   // lost thing in the box — the loop of phase 1 (see the report) — put back at 01:00 while the boy sleeps
   const d = mod1440(NOW); const it = ITEMS.mitten_blue;
   if (d >= hm('01:00') && d < hm('01:05') && it.holder === 'R06' && BYID.R06.room){ placeItem(it, { ...PL.LOST_BOX, y:PL.LOST_BOX.y + 0.02, name:'lost box' }); it.mended = false; it.m.userData.stitch.visible = false; }
-  if (d >= hm('04:00') && d < hm('04:05')){ ['cat_water', 'spare_clock', 'chalk_bag', 'tea_r11', 'water_r26', 'food_r17', 'fish'].forEach(k=>{ if (ITEMS[k].holder || ITEMS[k].place) placeItem(ITEMS[k], { x:0, y:-50, z:0, hidden:true, name:'put away overnight' }); });
+  if (ITEMS.chalk_d28 && ITEMS.chalk_d28.m.visible && (RAIN.on || (d >= hm('11:00') && d < hm('11:05')))){ ITEMS.chalk_d28.m.visible = false; ITEMS.chalk_d28.place = { name:'washed away' }; }
+  if (d >= hm('04:00') && d < hm('04:05')){ if (typeof POTS !== 'undefined') POTS.forEach(m=>m.material = matOf('#c87a5a')); ['cat_water', 'spare_clock', 'chalk_bag', 'tea_r11', 'water_r26', 'food_r17', 'fish'].forEach(k=>{ if (ITEMS[k].holder || ITEMS[k].place) placeItem(ITEMS[k], { x:0, y:-50, z:0, hidden:true, name:'put away overnight' }); });
     placeItem(ITEMS.ring_k01, { x:0.55, y:G + 0.005, z:-9.75, name:'under the bench' }); ITEMS.ring_k01.m.scale.set(0.9, 0.35, 2.2);
     if (!(ITEMS.mitten_red.place && ITEMS.mitten_red.place.name === 'café eave')) placeItem(ITEMS.mitten_red, { x:-21.6, y:G + 3.25, z:-4.7, name:'café eave' }); placeItem(ITEMS.paper_sheet, { x:-31, y:G + 0.02, z:-0.8, name:'arcade (blown in)' }); }
   if (d >= hm('03:00') && d < hm('03:05') && ITEMS.bread_delivery.holder == null && BYID.R02.hidden && BYID.K06.hidden){ placeItem(ITEMS.bread_delivery, { x:25.4, y:G + 1.01, z:-7.95, name:'bakery counter' }); }
@@ -1290,6 +1576,12 @@ function pose(dt){ const t = C.SIM.steps/30; PEOPLE.forEach(P=>{ try { posePerso
 DAYS = days(); k04();
 { const ins = (id, t, e, back) => { const D0 = DAYS[id]; let cur = null; D0.forEach(([tt, x])=>{ if (hm(tt) <= hm(t)) cur = x; }); D0.push([t, e]); if (back && cur) D0.push([back, { ...cur, outfit:undefined }]); D0.sort((a, b)=>hm(a[0]) - hm(b[0])); };
   ins('R02', '12:00', { act:'event', ev:'E13A', role:'giver', at:'BAKERY_DOOR_OUT' }, '12:30');
+  ins('K08', '15:40', { act:'event', ev:'D37C', role:'taker', at:'H05_STEP', outfit:'casual' }, '16:15');
+  ins('D14', '17:30', { act:'event', ev:'D63D', role:'giver', at:'DELI_STAND' }, '18:10');
+  DAYS.R21 = DAYS.R21.map(([t, e])=>t === '15:00' ? ['14:40', e] : [t, e]);
+  ins('K06', '17:30', { act:'event', ev:'D38C', role:'taker', at:'CAFE_COUNTER' }, '18:10');
+  ins('K07', '18:40', { act:'event', ev:'D44B', role:'a', at:'RES_NW' }, null); ins('K07', '19:40', { act:'home', outfit:'home' }, null);
+  ins('D17', '16:40', { act:'event', ev:'D33R', role:'taker', at:'BOOKS_S_STAND' }, '17:20');
   DAYS.R22 = DAYS.R22.map(([t, e])=>t === '10:00' ? ['11:40', e] : [t, e]); DAYS.R22.push(['10:30', { act:'event', ev:'R22ROD', role:'mender', at:'FISH_HELP' }]); DAYS.R22.sort((a, b)=>hm(a[0]) - hm(b[0]));
   ins('D22', '14:00', { act:'event', ev:'R04H', role:'taker', at:'STORE_COUNTER', outfit:'work' }, '14:30');
   ins('K01', '13:40', { act:'event', ev:'E13B', role:'taker', at:'PLAZA_N' }, '14:05');

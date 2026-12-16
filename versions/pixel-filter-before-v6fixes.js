@@ -1,0 +1,120 @@
+/* =====================================================================
+   Pixel filter (test, 2026-12-16) — the town in the girl's-dream language, one step quieter.
+   Big soft pixels, a small fixed town palette that changes with the hour (day / dusk / night / dawn), ordered dither only
+   where colours fall between two palette entries, and a thin coloured outline on near silhouettes.
+
+   Runs after views.js's post pass (CCTV, inner worlds, grade) and before its final blit; it fades out while the girl's
+   candy dream or the comic page is on, so those keep their own look.
+   Use: const PIX = createPixelFilter({ THREE, renderer, hour:()=>HOUR });  pass PIX in the context as C.PIX.
+        views.js calls PIX.run(tex, depth, cam, info) → the texture to blit (or tex itself when off).
+   Levels (keys 1/2/3 on the test page): 1 fine, 2 medium, 3 strong.
+   ===================================================================== */
+export function createPixelFilter({ THREE, renderer, hour = () => 12 }){
+const R = 9, STEP = 5, N = R*STEP;
+// the town palette: nine ramps of five steps (dark → light). A pixel picks its ramp by colour (OKLab a/b; greys go to the two
+// neutral ramps) and its step by lightness; only right at the border between two steps is there a Bayer mix, so flat areas stay flat.
+const DAY = [
+  '#262238','#4a4664','#7c7898','#b8b4cc','#f2f0f4',     // 0 cool neutral (lilac-grey ink → paper)
+  '#3a302e','#6a5c56','#9c8c82','#cbbcae','#f2e8dc',     // 1 warm neutral (stone, plaster)
+  '#2c406c','#46689e','#7096cc','#a6c2e8','#dde9f8',     // 2 blue (west walls, sky)
+  '#6a3048','#a05670','#cc8299','#e8b0c0','#f8dfe6',     // 3 rose (east walls)
+  '#263e34','#3e6448','#5e8c5a','#90b678','#cde2a8',     // 4 green (trees, grass)
+  '#5a4030','#8c6a4c','#bc9870','#dcc29a','#f4e6c8',     // 5 sand / ochre (ground, roofs, wood)
+  '#1e3e48','#2e6670','#4e9696','#86c0b8','#c6e6dc',     // 6 teal (sea, glass)
+  '#6a2028','#a83a36','#d8644a','#f09a66','#fcd0a0',     // 7 red / orange
+  '#6a5420','#a8882c','#dcba4c','#f4dc80','#fff4c8',     // 8 yellow / cream (lamps)
+];
+const hex = (c) => new THREE.Color(c);
+const BASE = DAY.map(hex);
+// each hour's palette = the day palette moved by one rule: a tint for the light, a tint for the shade, a value curve; lamps stay lit
+const LAMP = new Set([38, 39, 42, 43, 44]);
+function makePal(o){ return BASE.map((c, i) => { const h = { }; c.getHSL(h); const L = h.l;
+  if (o.lampKeep && LAMP.has(i)) return c.clone().lerp(new THREE.Color(o.lampKeep), 0.2);
+  const lit = new THREE.Color(o.light), dark = new THREE.Color(o.shade);
+  const out = c.clone().multiply(lit.clone().lerp(new THREE.Color(1,1,1), 1 - o.k));
+  out.lerp(dark, (1 - L)*o.shadeK); const s = {}; out.getHSL(s); out.setHSL(s.h, Math.min(1, s.s*o.sat), Math.min(1, s.l*o.val + o.lift)); return out; }); }
+const PALS = {
+  day:  makePal({ light:'#ffffff', shade:'#4a4468', k:0, shadeK:0, sat:1.0, val:1.0, lift:0 }),
+  dusk: makePal({ light:'#ffb888', shade:'#5a2c6a', k:0.5, shadeK:0.12, sat:1.15, val:0.95, lift:0.0 }),
+  night:makePal({ light:'#7a8ad8', shade:'#141a3c', k:0.75, shadeK:0.2, sat:0.9, val:0.8, lift:0.0, lampKeep:'#ffe08a' }),
+  dawn: makePal({ light:'#ffd4e4', shade:'#4a5a8a', k:0.4, shadeK:0.1, sat:0.95, val:1.0, lift:0.02 }),
+};
+// keys over the day: which palettes, mixed how
+const KEYS = [[0,'night'],[4.5,'night'],[6,'dawn'],[8,'day'],[16.5,'day'],[18.3,'dusk'],[19.6,'night'],[24,'night']];
+const palU = Array.from({ length:N }, () => new THREE.Vector3()), labU = Array.from({ length:N }, () => new THREE.Vector3()), rampU = Array.from({ length:R }, () => new THREE.Vector2());
+const _a = new THREE.Color(), _o = {};
+const lab = (r, g, b) => { const l = 0.4122214708*r + 0.5363325363*g + 0.0514459929*b, m = 0.2119034982*r + 0.6806995451*g + 0.1073969566*b, s = 0.0883024619*r + 0.2817188376*g + 0.6299787005*b;
+  const L = Math.cbrt(l), M = Math.cbrt(m), S = Math.cbrt(s); return [0.2104542553*L + 0.7936177850*M - 0.0040720468*S, 1.9779984951*L - 2.4285922050*M + 0.4505937099*S, 0.0259040371*L + 0.7827717662*M - 0.8086757660*S]; };
+function palAt(h){ let i = 0; while (i < KEYS.length - 2 && KEYS[i+1][0] <= h) i++; const [h0, a] = KEYS[i], [h1, b] = KEYS[i+1];
+  const t = h1 > h0 ? Math.min(1, Math.max(0, (h - h0)/(h1 - h0))) : 0, s = t*t*(3 - 2*t);
+  for (let r = 0; r < R; r++){ const E = [];
+    for (let k = 0; k < STEP; k++){ const j = r*STEP + k; _a.copy(PALS[a][j]).lerp(PALS[b][j], s); _a.getRGB(_o, THREE.SRGBColorSpace); const lin = { r:_a.r, g:_a.g, b:_a.b }; E.push({ d:[_o.r, _o.g, _o.b], L:lab(lin.r, lin.g, lin.b) }); }
+    E.sort((x, y) => x.L[0] - y.L[0]); let ma = 0, mb = 0;
+    E.forEach((e, k) => { const j = r*STEP + k; palU[j].set(...e.d); labU[j].set(...e.L); ma += e.L[1]; mb += e.L[2]; });
+    rampU[r].set(ma/STEP, mb/STEP); } }
+
+const LEVELS = {
+  1:{ cell:2, dither:0.45, line:0.45, sat:1.25, contrast:1.1, scan:0.05 },
+  2:{ cell:3, dither:0.1, line:0.75, sat:1.4, contrast:1.18, scan:0.07 },
+  3:{ cell:4, dither:0.0, line:1.0, sat:1.7, contrast:1.3, scan:0.09 },
+};
+const P = { on:true, level:2, k:1, lineNear:30, lineFar:90, gradeCut:0.85 };   // gradeCut: how much of views.js's lavender grade to take out (the hour palettes carry the mood instead)
+
+const VS = `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }`;
+const FS = `
+precision highp float;
+uniform sampler2D tIn, tDepth; uniform vec2 uRes; uniform float uCell, uK, uDither, uLine, uSat, uCon, uNear, uFar, uLN, uLF, uScan, uCctv;
+uniform vec3 uPal[${N}], uLab[${N}]; uniform vec2 uRamp[${R}];
+varying vec2 vUv;
+float luma(vec3 c){ return dot(c, vec3(0.299, 0.587, 0.114)); }
+float bay2(vec2 a){ a = floor(a); return fract(a.x/2.0 + a.y*a.y*0.75); }
+float bay4(vec2 a){ return bay2(0.5*a)*0.25 + bay2(a); }
+float lin(vec2 uv){ float z = texture2D(tDepth, uv).x*2.0 - 1.0; return 2.0*uNear*uFar/(uFar + uNear - z*(uFar - uNear)); }
+vec3 oklab(vec3 c){ c = pow(max(c, 0.0), vec3(2.2));
+  vec3 lms = vec3(dot(c, vec3(0.4122214708, 0.5363325363, 0.0514459929)), dot(c, vec3(0.2119034982, 0.6806995451, 0.1073969566)), dot(c, vec3(0.0883024619, 0.2817188376, 0.6299787005)));
+  lms = pow(lms, vec3(1.0/3.0));
+  return vec3(dot(lms, vec3(0.2104542553, 0.7936177850, -0.0040720468)), dot(lms, vec3(1.9779984951, -2.4285922050, 0.4505937099)), dot(lms, vec3(0.0259040371, 0.7827717662, -0.8086757660))); }
+void main(){
+  vec3 src = texture2D(tIn, vUv).rgb;
+  if (uK < 0.002){ gl_FragColor = vec4(src, 1.0); return; }
+  vec2 px = uRes/uCell, cell = floor(vUv*px), cuv = (cell + 0.5)/px, h = 0.25/px;
+  // the cell's colour: four taps inside it, so thin things don't flicker in and out
+  vec3 c = (texture2D(tIn, cuv + vec2(-h.x,-h.y)).rgb + texture2D(tIn, cuv + vec2(h.x,-h.y)).rgb + texture2D(tIn, cuv + vec2(-h.x,h.y)).rgb + texture2D(tIn, cuv + vec2(h.x,h.y)).rgb)*0.25;
+  vec3 q = oklab(c); q.yz *= uSat; q.x = clamp((q.x - 0.62)*uCon + 0.62, 0.0, 1.0);
+  // the ramp: nearest in colour (a/b); a grey sits nearest one of the two neutral ramps
+  int rb = 0; float db = 9.0;
+  for (int r = 0; r < ${R}; r++){ vec2 d = q.yz - uRamp[r]; float e = dot(d, d); if (e < db){ db = e; rb = r; } }
+  // the step: the two ramp entries around this lightness, Bayer between them
+  vec3 o = uPal[0]; float L0 = -1.0; vec3 lo = uPal[0], hi = uPal[0]; float Llo = -1.0, Lhi = 2.0;
+  for (int i = 0; i < ${N}; i++){ if (i/${STEP} != rb) continue; float Li = uLab[i].x;
+    if (Li <= q.x && Li > Llo){ Llo = Li; lo = uPal[i]; } if (Li >= q.x && Li < Lhi){ Lhi = Li; hi = uPal[i]; } }
+  if (Llo < 0.0){ o = hi; } else if (Lhi > 1.5){ o = lo; }
+  else { float t = (q.x - Llo)/max(Lhi - Llo, 1e-4); t = clamp((t - 0.5)*mix(16.0, 1.5, uDither) + 0.5, 0.0, 1.0); o = bay4(cell) < t ? hi : lo; }
+  // outline: this cell is in front of a much farther neighbour (a silhouette), drawn in the palette's ink, only near the eye
+  float z0 = lin(cuv), zx = lin(cuv + vec2(1.0/px.x, 0.0)), zxm = lin(cuv - vec2(1.0/px.x, 0.0)), zy = lin(cuv + vec2(0.0, 1.0/px.y)), zym = lin(cuv - vec2(0.0, 1.0/px.y));
+  float far = max(max(zx, zxm), max(zy, zym));
+  float edge = step(0.12, (far - z0)/max(z0, 0.05)) * (1.0 - smoothstep(uLN, uLF, z0)) * step(z0, uFar*0.9);
+  vec3 ink = mix(uPal[0], uPal[1], 0.35);
+  o = mix(o, ink, edge*uLine);
+  // CCTV: every other pixel row a little darker, like a monitor
+  o *= 1.0 - uCctv*uScan*step(0.5, fract(cell.y*0.5));
+  gl_FragColor = vec4(mix(src, o, uK), 1.0);
+}`;
+const mat = new THREE.ShaderMaterial({ vertexShader:VS, fragmentShader:FS, depthTest:false, depthWrite:false, uniforms:{
+  tIn:{value:null}, tDepth:{value:null}, uRes:{value:new THREE.Vector2(1,1)}, uCell:{value:3}, uK:{value:1}, uDither:{value:1}, uLine:{value:0.8}, uSat:{value:1.1}, uCon:{value:1.05},
+  uNear:{value:0.1}, uFar:{value:200}, uLN:{value:30}, uLF:{value:90}, uScan:{value:0.07}, uCctv:{value:0}, uPal:{value:palU}, uLab:{value:labU}, uRamp:{value:rampU} } });
+const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat), qs = new THREE.Scene(), qc = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); quad.frustumCulled = false; qs.add(quad);
+let rt = null; const sz = new THREE.Vector2(); let last = performance.now();
+function run(tex, depth, cam, info = {}){
+  const now = performance.now(), dt = Math.min(0.1, (now - last)/1000); last = now;
+  const want = P.on ? 1 - Math.max(info.dream || 0, info.comic || 0) : 0;
+  P.k += (want - P.k)*Math.min(1, dt*8); if (P.k < 0.002 && !P.on) return tex;
+  renderer.getDrawingBufferSize(sz); if (!rt || rt.width !== sz.x || rt.height !== sz.y){ if (rt) rt.dispose(); rt = new THREE.WebGLRenderTarget(sz.x, sz.y, { magFilter:THREE.NearestFilter, minFilter:THREE.NearestFilter, depthBuffer:false }); }
+  const L = LEVELS[P.level] || LEVELS[2], U = mat.uniforms; palAt(hour());
+  U.tIn.value = tex; U.tDepth.value = depth; U.uRes.value.copy(sz); U.uCell.value = L.cell*renderer.getPixelRatio(); U.uK.value = P.k;
+  U.uDither.value = L.dither; U.uLine.value = L.line; U.uSat.value = L.sat; U.uCon.value = L.contrast; U.uScan.value = L.scan; U.uCctv.value = info.cctv ? 1 : 0;
+  U.uNear.value = cam.near; U.uFar.value = cam.far; U.uLN.value = P.lineNear; U.uLF.value = P.lineFar;
+  renderer.setRenderTarget(rt); renderer.render(qs, qc); return rt.texture;
+}
+return { P, LEVELS, PALS, run, mat };
+}
